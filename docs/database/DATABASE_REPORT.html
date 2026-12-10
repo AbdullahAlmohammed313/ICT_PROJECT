@@ -1,0 +1,1121 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مسار — تقرير قاعدة البيانات</title>
+<style>
+:root { --bg:#f7f8fa; --card:#fff; --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --accent:#1f5fa8; --ok:#1b7f4b; --warn:#a15c00; --soft:#eef3fa; }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,sans-serif; font-size:15px; line-height:1.7 }
+.wrap { display:grid; grid-template-columns:260px 1fr; max-width:1400px; margin:0 auto }
+nav { position:sticky; top:0; height:100vh; overflow:auto; padding:24px 18px; border-inline-start:1px solid var(--line); background:#fff }
+nav a { display:block; color:var(--muted); text-decoration:none; padding:4px 8px; border-radius:6px; font-size:14px }
+nav a:hover { background:var(--soft); color:var(--accent) }
+nav .sub { padding-inline-start:20px; font-size:13px }
+main { padding:32px 40px 80px; min-width:0 }
+header.cover { background:linear-gradient(135deg,#17345f,#1f5fa8); color:#fff; border-radius:14px; padding:32px 36px; margin-bottom:28px }
+header.cover h1 { margin:0 0 6px; font-size:28px }
+header.cover .meta { opacity:.9; font-size:14px }
+.badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--soft); color:var(--accent); white-space:nowrap }
+.badge.ok { background:#e5f4ec; color:var(--ok) } .badge.warn { background:#fdf1e1; color:var(--warn) }
+.cover .badge { background:rgba(255,255,255,.18); color:#fff }
+.kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin:0 0 28px }
+.kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px }
+.kpi b { display:block; font-size:26px; color:var(--accent); font-variant-numeric:tabular-nums }
+.kpi span { color:var(--muted); font-size:13px }
+section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px 28px; margin-bottom:22px }
+h2 { margin:0 0 14px; font-size:21px; color:#17345f }
+h3 { font-size:17px; margin:22px 0 8px }
+p { margin:8px 0 }
+table { width:100%; border-collapse:collapse; margin:10px 0; font-size:13.5px }
+th, td { border-bottom:1px solid var(--line); padding:7px 9px; text-align:start; vertical-align:top }
+th { background:#f2f4f8; font-weight:600; color:#30394a; position:sticky; top:0 }
+code, .ltr { direction:ltr; unicode-bidi:isolate; font-family:Consolas,"Cascadia Mono",monospace; font-size:12.5px; background:#f2f4f8; padding:1px 5px; border-radius:4px }
+td code { white-space:nowrap }
+pre { direction:ltr; text-align:left; background:#0f1b2d; color:#dbe6f5; padding:14px; border-radius:10px; overflow:auto; font-size:12.5px }
+details.tbl { border:1px solid var(--line); border-radius:12px; margin:10px 0; background:#fff }
+details.tbl > summary { cursor:pointer; padding:12px 16px; font-weight:600; list-style:none; display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+details.tbl > summary::-webkit-details-marker { display:none }
+details.tbl[open] > summary { border-bottom:1px solid var(--line); background:#fafbfd; border-radius:12px 12px 0 0 }
+details.tbl .body { padding:6px 16px 14px }
+.muted { color:var(--muted) }
+.pk { color:#8a4b00; font-weight:700 } .fk { color:var(--accent); font-weight:700 } .uk { color:#6b2fa3; font-weight:700 }
+.mermaid { direction:ltr; background:#fbfcfe; border:1px solid var(--line); border-radius:10px; padding:10px; overflow:auto; text-align:center }
+.layer { font-size:11.5px }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px }
+.callout { border-inline-start:4px solid var(--accent); background:var(--soft); padding:10px 14px; border-radius:8px; margin:12px 0 }
+.callout.warn { border-color:var(--warn); background:#fdf6ec }
+@media (max-width:900px) { .wrap { grid-template-columns:1fr } nav { display:none } main { padding:16px } .grid2 { grid-template-columns:1fr } }
+@media print { nav { display:none } .wrap { display:block } details.tbl { break-inside:avoid } details.tbl > .body { display:block } }
+</style></head><body><div class="wrap"><nav>
+<a href="#summary"><b>1.</b> الملخص التنفيذي</a>
+<a href="#status"><b>2.</b> حالة قاعدة البيانات</a>
+<a href="#arch"><b>3.</b> البنية والوحدات</a>
+<a href="#erd"><b>4.</b> مخططات العلاقات</a>
+<a href="#dict"><b>5.</b> قاموس البيانات</a>
+<a class="sub" href="#t-directorates"><span class="ltr">directorates</span></a>
+<a class="sub" href="#t-departments"><span class="ltr">departments</span></a>
+<a class="sub" href="#t-roles"><span class="ltr">roles</span></a>
+<a class="sub" href="#t-permissions"><span class="ltr">permissions</span></a>
+<a class="sub" href="#t-role_permissions"><span class="ltr">role_permissions</span></a>
+<a class="sub" href="#t-users"><span class="ltr">users</span></a>
+<a class="sub" href="#t-sessions"><span class="ltr">sessions</span></a>
+<a class="sub" href="#t-accounts"><span class="ltr">accounts</span></a>
+<a class="sub" href="#t-verifications"><span class="ltr">verifications</span></a>
+<a class="sub" href="#t-citizens"><span class="ltr">citizens</span></a>
+<a class="sub" href="#t-transaction_types"><span class="ltr">transaction_types</span></a>
+<a class="sub" href="#t-tracking_counters"><span class="ltr">tracking_counters</span></a>
+<a class="sub" href="#t-transactions"><span class="ltr">transactions</span></a>
+<a class="sub" href="#t-transaction_events"><span class="ltr">transaction_events</span></a>
+<a class="sub" href="#t-department_visits"><span class="ltr">department_visits</span></a>
+<a class="sub" href="#t-assignments"><span class="ltr">assignments</span></a>
+<a class="sub" href="#t-status_intervals"><span class="ltr">status_intervals</span></a>
+<a class="sub" href="#t-citizen_access_tokens"><span class="ltr">citizen_access_tokens</span></a>
+<a class="sub" href="#t-daily_transaction_counters"><span class="ltr">daily_transaction_counters</span></a>
+<a class="sub" href="#t-external_entities"><span class="ltr">external_entities</span></a>
+<a class="sub" href="#t-external_transfers"><span class="ltr">external_transfers</span></a>
+<a class="sub" href="#t-document_types"><span class="ltr">document_types</span></a>
+<a class="sub" href="#t-type_requirements"><span class="ltr">type_requirements</span></a>
+<a class="sub" href="#t-document_requests"><span class="ltr">document_requests</span></a>
+<a class="sub" href="#t-requested_documents"><span class="ltr">requested_documents</span></a>
+<a class="sub" href="#t-document_uploads"><span class="ltr">document_uploads</span></a>
+<a class="sub" href="#t-communications"><span class="ltr">communications</span></a>
+<a class="sub" href="#t-notifications"><span class="ltr">notifications</span></a>
+<a class="sub" href="#t-settings"><span class="ltr">settings</span></a>
+<a class="sub" href="#t-audit_logs"><span class="ltr">audit_logs</span></a>
+<a href="#rels"><b>6.</b> العلاقات</a>
+<a href="#rules"><b>7.</b> القواعد وكيف تحققت</a>
+<a href="#security"><b>8.</b> الأمان والصلاحيات</a>
+<a href="#rbac"><b>9.</b> الأدوار المبذورة</a>
+<a href="#enums"><b>10.</b> الأنواع المعدّدة</a>
+<a href="#tests"><b>11.</b> الاختبارات</a>
+<a href="#limits"><b>12.</b> الحدود والمخاطر</a>
+<a href="#appendix"><b>13.</b> ملحق: إعادة الإنتاج</a>
+</nav><main>
+<header class="cover"><h1>مسار — تقرير قاعدة البيانات</h1>
+<div class="meta">نظام تتبّع وتحليل حركة معاملات المواطنين · المخطط ERD v0.2 · 2026-12-09</div>
+<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><span class="badge">PostgreSQL 17.12</span><span class="badge">Drizzle ORM 0.45</span><span class="badge">Better Auth 1.7</span><span class="badge">الحالة: مسودة بانتظار الاعتماد</span></div></header>
+<div class="kpis">
+<div class="kpi"><b>30</b><span>جدولاً</span></div>
+<div class="kpi"><b>273</b><span>عموداً</span></div>
+<div class="kpi"><b>75</b><span>علاقة (مفتاح أجنبي)</span></div>
+<div class="kpi"><b>46</b><span>قيد CHECK</span></div>
+<div class="kpi"><b>16</b><span>قيد UNIQUE / EXCLUDE</span></div>
+<div class="kpi"><b>43</b><span>فهرساً إضافياً</span></div>
+<div class="kpi"><b>18</b><span>Trigger (منها 7 مؤجلة)</span></div>
+<div class="kpi"><b>48</b><span>قاعدة عمل موثقة</span></div>
+<div class="kpi"><b>49/49</b><span>اختباراً ناجحاً</span></div>
+</div>
+<section id="summary"><h2>1. الملخص التنفيذي</h2>
+<p>قاعدة بيانات مسار مصممة حول مبدأ واحد: <b>كل ما يجب أن يكون صحيحاً دائماً تضمنه قاعدة البيانات نفسها</b>، لا الكود وحده. فإذا أخطأ الكود، أو وصل طلبان في اللحظة نفسها، ترفض قاعدة البيانات الحالة الخاطئة وتُرجع الإجراء كاملاً.</p>
+<p>تتكون من <b>30 جدولاً</b> في خمس وحدات. قلبها ثلاث طبقات منفصلة للمعاملة:</p>
+<table><tr><th>الطبقة</th><th>الجدول</th><th>تجيب عن</th></tr>
+<tr><td>الحالة الحالية</td><td><code>transactions</code></td><td>أين المعاملة الآن، ومن المسؤول عنها؟</td></tr>
+<tr><td>سجل الحركة</td><td><code>transaction_events</code></td><td>ماذا حدث، ومتى، ومن فعله؟ (للإضافة فقط، وهو المصدر الوحيد للحقيقة)</td></tr>
+<tr><td>الإسقاطات</td><td><code>department_visits</code> · <code>assignments</code> · <code>status_intervals</code></td><td>كم بقيت عند كل قسم وكل موظف وفي كل حالة؟ (قابلة لإعادة البناء من السجل)</td></tr></table>
+<p>القواعد الـ48 الموثقة في القسم 7 مطبقة على سبع طبقات حماية، من قيود الصف حتى صلاحيات أدوار PostgreSQL، و<b>40 منها مثبتة باختبار آلي</b> يعمل على PostgreSQL 17.12 حقيقي. نتيجة آخر تشغيل: <b>49 من 49 ناجحة</b>.</p>
+<div class="callout">مصدر هذا التقرير: <b>فحص مباشر لقاعدة بيانات أُنشئت من ملفات الـMigrations</b> (information_schema وpg_catalog)، وليس من وثائق التصميم. أي رقم أو قيد هنا موجود فعلاً في قاعدة البيانات.</div>
+</section>
+<section id="status"><h2>2. حالة قاعدة البيانات</h2>
+<div class="grid2"><div><h3>الـMigrations</h3><table><tr><th>#</th><th>الملف</th><th>المحتوى</th><th>مطبّقة</th></tr>
+<tr><td>0</td><td><code>0000_extensions</code></td><td>امتدادا pg_trgm وbtree_gist</td><td><span class="badge ok">✓</span></td></tr>
+<tr><td>1</td><td><code>0001_schema</code></td><td>الجداول والقيود والفهارس والأنواع</td><td><span class="badge ok">✓</span></td></tr>
+<tr><td>2</td><td><code>0002_consistency</code></td><td>EXCLUDE، رقم الزيارة، تحقق الإسناد، الزمن الرتيب، الثوابت المؤجلة</td><td><span class="badge ok">✓</span></td></tr>
+<tr><td>3</td><td><code>0003_guards</code></td><td>حماية الأدوار والمستخدمين والأقسام</td><td><span class="badge ok">✓</span></td></tr>
+<tr><td>4</td><td><code>0004_append_only</code></td><td>منع تعديل السجلات</td><td><span class="badge ok">✓</span></td></tr>
+<tr><td>5</td><td><code>0005_rbac_seed</code></td><td>5 أدوار، 29 صلاحية، المنح الافتراضية</td><td><span class="badge ok">✓</span></td></tr>
+<tr><td>6</td><td><code>0006_app_grants</code></td><td>صلاحيات دور التطبيق</td><td><span class="badge ok">✓</span></td></tr>
+</table><p class="muted">طُبّقت الـ7 على قاعدة نظيفة بـ<code>drizzle-kit migrate</code> بدور المالك <code>masar_owner</code>.</p></div>
+<div><h3>الوضع الحالي</h3><table>
+<tr><td>الإصدار</td><td>ERD v0.2، مسودة</td></tr>
+<tr><td>قاعدة مشتركة</td><td>لم تُطبّق على أي قاعدة مشتركة بعد</td></tr>
+<tr><td>التجميد</td><td>بعد الاعتماد تُجمَّد الـMigrations، وأي تغيير لاحق = Migration جديدة</td></tr>
+<tr><td>البيانات المبذورة</td><td>5 أدوار · 29 صلاحية · 72 منحاً</td></tr>
+<tr><td>بيانات العمل</td><td>لا يوجد (الجداول فارغة حتى التشغيل)</td></tr>
+<tr><td>الامتدادات</td><td><code>pg_trgm</code> (بحث الأسماء) · <code>btree_gist</code> (منع التداخل)</td></tr>
+<tr><td>دوال قاعدة البيانات</td><td>11 دالة PL/pgSQL</td></tr>
+</table></div></div></section>
+<section id="arch"><h2>3. البنية والوحدات</h2><table><tr><th>الوحدة</th><th>الجداول</th><th>المرحلة</th></tr>
+<tr><td><b>التنظيم والهوية والصلاحيات</b></td><td><code>directorates</code> · <code>departments</code> · <code>roles</code> · <code>permissions</code> · <code>role_permissions</code> · <code>users</code> · <code>sessions</code> · <code>accounts</code> · <code>verifications</code></td><td>النواة</td></tr>
+<tr><td><b>نواة المعاملات</b></td><td><code>citizens</code> · <code>transaction_types</code> · <code>tracking_counters</code> · <code>transactions</code> · <code>transaction_events</code></td><td>النواة</td></tr>
+<tr><td><b>الإسقاطات (المدد والمسار)</b></td><td><code>department_visits</code> · <code>assignments</code> · <code>status_intervals</code></td><td>النواة</td></tr>
+<tr><td><b>وحدات V1.2</b></td><td><code>citizen_access_tokens</code> · <code>daily_transaction_counters</code> · <code>external_entities</code> · <code>external_transfers</code> · <code>document_types</code> · <code>type_requirements</code> · <code>document_requests</code> · <code>requested_documents</code> · <code>document_uploads</code> · <code>communications</code> · <code>notifications</code> · <code>settings</code></td><td>النواة / لاحقة (V1.2)</td></tr>
+<tr><td><b>التدقيق</b></td><td><code>audit_logs</code></td><td>النواة</td></tr>
+</table><div class="callout">كل الجداول منشأة الآن لأن تصميمها مكتمل ومختبر. تنفيذ واجهات الوحدات اللاحقة (الوثائق، التواصل، الإشعارات، الإعدادات) بالمراحل حسب قرار النطاق.</div></section>
+<section id="erd"><h2>4. مخططات العلاقات</h2><p class="muted">مولّدة آلياً من المفاتيح الأجنبية الفعلية. الرمز <span class="ltr">||</span> = إلزامي، <span class="ltr">|o</span> = اختياري، <span class="ltr">o{</span> = متعدد، <span class="ltr">o|</span> = واحد على الأكثر. تسمية الخط = عمود المفتاح الأجنبي، أو عدد الأعمدة إن كان بين الجدولين أكثر من رابط (التفاصيل في القسم 6).</p>
+<h3>التنظيم والهوية والصلاحيات</h3><pre class="mermaid">erDiagram
+    users ||--o{ accounts : &quot;user_id&quot;
+    directorates ||--o{ departments : &quot;directorate_id&quot;
+    users |o--o| departments : &quot;head_user_id&quot;
+    permissions ||--o{ role_permissions : &quot;permission_code&quot;
+    roles ||--o{ role_permissions : &quot;role_code&quot;
+    users ||--o{ sessions : &quot;user_id&quot;
+    departments |o--o{ users : &quot;department_id&quot;
+    directorates |o--o{ users : &quot;directorate_id&quot;
+    roles ||--o{ users : &quot;role&quot;</pre>
+<h3>نواة المعاملات</h3><pre class="mermaid">erDiagram
+    users ||--o{ citizens : &quot;2 FK&quot;
+    citizen_access_tokens |o--o{ transaction_events : &quot;actor_access_token_id&quot;
+    departments |o--o{ transaction_events : &quot;3 FK&quot;
+    users |o--o{ transaction_events : &quot;3 FK&quot;
+    transactions ||--o{ transaction_events : &quot;transaction_id&quot;
+    departments ||--o{ transaction_types : &quot;initial_department_id&quot;
+    citizens ||--o{ transactions : &quot;2 FK&quot;
+    users ||--o{ transactions : &quot;4 FK&quot;
+    departments ||--o{ transactions : &quot;3 FK&quot;
+    transaction_types ||--o{ transactions : &quot;type_id&quot;</pre>
+<h3>الإسقاطات (المدد والمسار)</h3><pre class="mermaid">erDiagram
+    transaction_events ||--o{ assignments : &quot;3 FK&quot;
+    transactions ||--o{ assignments : &quot;transaction_id&quot;
+    users ||--o{ assignments : &quot;user_id&quot;
+    department_visits ||--o{ assignments : &quot;visit_id&quot;
+    transaction_events ||--o{ department_visits : &quot;2 FK&quot;
+    departments ||--o{ department_visits : &quot;department_id&quot;
+    transactions ||--o{ department_visits : &quot;transaction_id&quot;
+    transaction_events ||--o{ status_intervals : &quot;2 FK&quot;
+    transactions ||--o{ status_intervals : &quot;transaction_id&quot;</pre>
+<h3>رمز QR والحد اليومي والجهات الخارجية</h3><pre class="mermaid">erDiagram
+    citizens ||--o{ citizen_access_tokens : &quot;citizen_id&quot;
+    document_requests |o--o{ citizen_access_tokens : &quot;document_request_id&quot;
+    users ||--o{ citizen_access_tokens : &quot;2 FK&quot;
+    transactions ||--o{ citizen_access_tokens : &quot;transaction_id&quot;
+    citizens ||--o{ daily_transaction_counters : &quot;citizen_id&quot;
+    external_entities ||--o{ external_transfers : &quot;external_entity_id&quot;
+    users ||--o{ external_transfers : &quot;3 FK&quot;
+    transaction_events ||--o{ external_transfers : &quot;2 FK&quot;
+    transactions ||--o{ external_transfers : &quot;transaction_id&quot;</pre>
+<h3>الوثائق والنواقص</h3><pre class="mermaid">erDiagram
+    users ||--o{ document_requests : &quot;2 FK&quot;
+    transactions ||--o{ document_requests : &quot;transaction_id&quot;
+    citizen_access_tokens |o--o{ document_uploads : &quot;access_token_id&quot;
+    requested_documents ||--o{ document_uploads : &quot;requested_document_id&quot;
+    users |o--o{ document_uploads : &quot;2 FK&quot;
+    document_types |o--o{ requested_documents : &quot;document_type_id&quot;
+    document_requests ||--o{ requested_documents : &quot;request_id&quot;
+    document_types ||--o{ type_requirements : &quot;document_type_id&quot;
+    transaction_types ||--o{ type_requirements : &quot;transaction_type_id&quot;</pre>
+<h3>التواصل والإشعارات والإعدادات والتدقيق</h3><pre class="mermaid">erDiagram
+    users |o--o{ audit_logs : &quot;actor_id&quot;
+    users ||--o{ communications : &quot;actor_user_id&quot;
+    transaction_events |o--o{ communications : &quot;event_id&quot;
+    transactions ||--o{ communications : &quot;transaction_id&quot;
+    transaction_events |o--o{ notifications : &quot;event_id&quot;
+    users ||--o{ notifications : &quot;recipient_user_id&quot;
+    transactions |o--o{ notifications : &quot;transaction_id&quot;
+    users |o--o{ settings : &quot;updated_by&quot;</pre>
+</section>
+<section id="dict"><h2>5. قاموس البيانات</h2><p class="muted">اضغط على أي جدول لعرض أعمدته ومفاتيحه وفهارسه وقيوده. <span class="pk">PK</span> مفتاح رئيسي · <span class="fk">FK</span> مفتاح أجنبي · <span class="uk">UQ</span> فريد.</p>
+<h3>التنظيم والهوية والصلاحيات</h3>
+<details class="tbl" id="t-directorates"><summary><code>directorates</code><span>المديريات. للتجميع والتقارير ونطاق مدير المديرية. التحويل لا يكون لمديرية بل لقسم.</span><span class="badge">FR-13</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">5 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>name</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>الاسم</td></tr>
+<tr><td><code>is_active</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>true</code></td><td></td><td>نشط؟ (البديل عن الحذف)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>directorates_name_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (name)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-departments"><summary><code>departments</code><span>الأقسام، وهي وجهة التحويل. تحمل رئيس القسم (عمود فريد) وعلامة قسم النافذة الواحدة.</span><span class="badge">FR-13</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">8 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>directorate_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>directorates</code></td><td>المديرية التابع لها</td></tr>
+<tr><td><code>name</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>الاسم</td></tr>
+<tr><td><code>head_user_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code> <span class="uk">UQ</span></td><td>رئيس القسم: يستلم التحويلات الموجهة للقسم ويوزعها</td></tr>
+<tr><td><code>is_single_window</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>false</code></td><td></td><td>هل هو قسم النافذة الواحدة؟ (واحد فقط)</td></tr>
+<tr><td><code>is_active</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>true</code></td><td></td><td>نشط؟ (البديل عن الحذف)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>departments_directorate_name_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (directorate_id, name)</code></td></tr>
+<tr><td><code>departments_head_user_id_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (head_user_id)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>departments_directorate_id_idx</code></td><td><code style="white-space:normal">USING btree (directorate_id)</code></td></tr>
+<tr><td><code>departments_single_window_unique</code></td><td><code style="white-space:normal">UNIQUE USING btree (is_single_window) WHERE (is_single_window = true)</code></td></tr>
+</table>
+<b>الـTriggers</b><table><tr><th>الاسم</th><th>النوع</th><th>الدالة</th></tr>
+<tr><td><code>departments_protect_open_work</code></td><td>BEFORE UPDATE OF is_active</td><td><code>departments_protect_open_work()</code></td></tr>
+<tr><td><code>departments_validate_head</code></td><td>BEFORE INSERT OR UPDATE OF head_user_id</td><td><code>departments_validate_head()</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-roles"><summary><code>roles</code><span>الأدوار الديناميكية. لكل دور مرتكز (anchor) يحدد هل يلزم المستخدم قسماً أو مديرية.</span><span class="badge">CORE-06</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">8 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>code</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span></td><td>رمز الدور، مثل DEPT_HEAD</td></tr>
+<tr><td><code>name_ar</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>الاسم بالعربية</td></tr>
+<tr><td><code>description</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>وصف</td></tr>
+<tr><td><code>anchor</code></td><td><code>enum role_anchor</code></td><td><b>لا</b></td><td></td><td></td><td>مرتكز الدور: NONE / DEPARTMENT / DIRECTORATE</td></tr>
+<tr><td><code>is_system</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>false</code></td><td></td><td>دور نظام لا يُحذف</td></tr>
+<tr><td><code>is_active</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>true</code></td><td></td><td>نشط؟ (البديل عن الحذف)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-permissions"><summary><code>permissions</code><span>كتالوج الصلاحيات (29 صلاحية). الرموز معرّفة في الكود وتُبذر بالـMigration.</span><span class="badge">CORE-06</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">4 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>code</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span></td><td>رمز الصلاحية، مثل transaction.transfer</td></tr>
+<tr><td><code>name_ar</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>الاسم بالعربية</td></tr>
+<tr><td><code>category</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>التصنيف</td></tr>
+<tr><td><code>description</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>وصف</td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-role_permissions"><summary><code>role_permissions</code><span>منح صلاحية لدور مع نطاقها: OWN / DEPARTMENT / DIRECTORATE / ALL.</span><span class="badge">CORE-06</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">3 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>role_code</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span> <span class="fk">FK</span> → <code>roles</code></td><td>الدور</td></tr>
+<tr><td><code>permission_code</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span> <span class="fk">FK</span> → <code>permissions</code></td><td>الصلاحية</td></tr>
+<tr><td><code>scope</code></td><td><code>enum permission_scope</code></td><td><b>لا</b></td><td></td><td></td><td>نطاق البيانات الممنوح مع الصلاحية</td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-users"><summary><code>users</code><span>الموظفون. جدول Better Auth مع تعديلات: الدور مفتاح أجنبي إلى roles، والقسم والمديرية.</span><span class="badge">FR-13</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">15 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>name</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>الاسم الكامل للموظف</td></tr>
+<tr><td><code>email</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>مطلوب من Better Auth؛ يُولَّد &lt;username&gt;@masar.local</td></tr>
+<tr><td><code>email_verified</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>false</code></td><td></td><td>Better Auth (غير مستخدم)</td></tr>
+<tr><td><code>image</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>Better Auth (غير مستخدم)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+<tr><td><code>username</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>اسم الدخول</td></tr>
+<tr><td><code>display_username</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>اسم الدخول كما كُتب</td></tr>
+<tr><td><code>role</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>roles</code></td><td>الدور (مفتاح أجنبي إلى roles.code)</td></tr>
+<tr><td><code>banned</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>false</code></td><td></td><td>معطّل؟</td></tr>
+<tr><td><code>ban_reason</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>سبب التعطيل</td></tr>
+<tr><td><code>ban_expires</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>انتهاء التعطيل (غير مستخدم)</td></tr>
+<tr><td><code>department_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>departments</code></td><td>القسم (إلزامي لأدوار مرتكزها القسم)</td></tr>
+<tr><td><code>directorate_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>directorates</code></td><td>المديرية (إلزامي لأدوار مرتكزها المديرية)</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>users_email_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (email)</code></td></tr>
+<tr><td><code>users_username_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (username)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>users_department_id_idx</code></td><td><code style="white-space:normal">USING btree (department_id)</code></td></tr>
+<tr><td><code>users_directorate_id_idx</code></td><td><code style="white-space:normal">USING btree (directorate_id)</code></td></tr>
+<tr><td><code>users_role_idx</code></td><td><code style="white-space:normal">USING btree (role)</code></td></tr>
+</table>
+<b>الـTriggers</b><table><tr><th>الاسم</th><th>النوع</th><th>الدالة</th></tr>
+<tr><td><code>users_keep_last_admin</code></td><td>مؤجل عند COMMIT</td><td><code>users_keep_last_admin()</code></td></tr>
+<tr><td><code>users_protect_responsibilities</code></td><td>BEFORE UPDATE OF banned, department_id</td><td><code>users_protect_responsibilities()</code></td></tr>
+<tr><td><code>users_validate_role</code></td><td>BEFORE INSERT OR UPDATE OF role, department_id, directorate_id</td><td><code>users_validate_role()</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-sessions"><summary><code>sessions</code><span>جلسات الدخول (Better Auth). تُحذف عند التعطيل وتغيير الدور.</span><span class="badge">FR-13</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">9 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>expires_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>انتهاء الجلسة</td></tr>
+<tr><td><code>token</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>رمز الجلسة (كوكي)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+<tr><td><code>ip_address</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>عنوان IP</td></tr>
+<tr><td><code>user_agent</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>المتصفح</td></tr>
+<tr><td><code>user_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>المستخدم</td></tr>
+<tr><td><code>impersonated_by</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>Better Auth admin (غير مستخدم)</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>sessions_token_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (token)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>sessions_userId_idx</code></td><td><code style="white-space:normal">USING btree (user_id)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-accounts"><summary><code>accounts</code><span>بيانات الدخول (Better Auth)، ومنها بصمة كلمة السر.</span><span class="badge">FR-13</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">13 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>Better Auth OAuth (غير مستخدم)</td></tr>
+<tr><td><code>account_id</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>معرّف الحساب لدى المزوّد</td></tr>
+<tr><td><code>provider_id</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>المزوّد (credential)</td></tr>
+<tr><td><code>user_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>المستخدم</td></tr>
+<tr><td><code>access_token</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>Better Auth OAuth (غير مستخدم)</td></tr>
+<tr><td><code>refresh_token</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>Better Auth OAuth (غير مستخدم)</td></tr>
+<tr><td><code>id_token</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>Better Auth OAuth (غير مستخدم)</td></tr>
+<tr><td><code>access_token_expires_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>Better Auth OAuth (غير مستخدم)</td></tr>
+<tr><td><code>refresh_token_expires_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>Better Auth OAuth (غير مستخدم)</td></tr>
+<tr><td><code>scope</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>Better Auth OAuth (غير مستخدم)</td></tr>
+<tr><td><code>password</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>بصمة كلمة السر، لا تُرجع أبداً</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>Better Auth OAuth (غير مستخدم)</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>Better Auth OAuth (غير مستخدم)</td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>accounts_userId_idx</code></td><td><code style="white-space:normal">USING btree (user_id)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-verifications"><summary><code>verifications</code><span>رموز التحقق (Better Auth). غير مستخدم حالياً لكنه مطلوب للمكتبة.</span><span class="badge">—</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">6 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>identifier</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>المعرّف</td></tr>
+<tr><td><code>value</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>القيمة</td></tr>
+<tr><td><code>expires_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>الانتهاء</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>verifications_identifier_idx</code></td><td><code style="white-space:normal">USING btree (identifier)</code></td></tr>
+</table>
+</div></details>
+<h3>نواة المعاملات</h3>
+<details class="tbl" id="t-citizens"><summary><code>citizens</code><span>بيانات المواطنين. لا حذف نهائياً.</span><span class="badge">FR-01</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">10 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>full_name</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>الاسم الثلاثي كما أُدخل</td></tr>
+<tr><td><code>full_name_normalized</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>نسخة مطبّعة للبحث (توحيد الهمزات والتاء والياء)</td></tr>
+<tr><td><code>national_id</code></td><td><code>char(11)</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>الرقم الوطني: 11 رقماً، فريد</td></tr>
+<tr><td><code>phone</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>الهاتف 09XXXXXXXX</td></tr>
+<tr><td><code>whatsapp_phone</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>رقم واتساب إن اختلف</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>created_by</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>الموظف المُدخِل</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+<tr><td><code>updated_by</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>آخر موظف عدّل</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>citizens_full_name_not_blank</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((length(TRIM(BOTH FROM full_name)) &gt; 0) AND (length(TRIM(BOTH FROM full_name_normalized)) &gt; 0)))</code></td></tr>
+<tr><td><code>citizens_national_id_format</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((national_id ~ &#x27;^[0-9]{11}$&#x27;::text))</code></td></tr>
+<tr><td><code>citizens_phone_format</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((phone ~ &#x27;^09[0-9]{8}$&#x27;::text))</code></td></tr>
+<tr><td><code>citizens_whatsapp_format</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((whatsapp_phone IS NULL) OR (whatsapp_phone ~ &#x27;^09[0-9]{8}$&#x27;::text)))</code></td></tr>
+<tr><td><code>citizens_national_id_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (national_id)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>citizens_full_name_trgm_idx</code></td><td><code style="white-space:normal">USING gin (full_name_normalized gin_trgm_ops)</code></td></tr>
+<tr><td><code>citizens_phone_idx</code></td><td><code style="white-space:normal">USING btree (phone)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-transaction_types"><summary><code>transaction_types</code><span>أنواع المعاملات ومدتها المستهدفة والقسم الأول الذي تُوجَّه إليه تلقائياً.</span><span class="badge">FR-02</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">8 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>name</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>الاسم</td></tr>
+<tr><td><code>description</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>وصف</td></tr>
+<tr><td><code>target_days</code></td><td><code>integer</code></td><td><b>لا</b></td><td></td><td></td><td>المدة المستهدفة بالأيام التقويمية</td></tr>
+<tr><td><code>initial_department_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>departments</code></td><td>القسم الأول الذي تُحوَّل إليه تلقائياً</td></tr>
+<tr><td><code>is_active</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>true</code></td><td></td><td>نشط؟ (البديل عن الحذف)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>transaction_types_target_days_positive</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((target_days &gt; 0))</code></td></tr>
+<tr><td><code>transaction_types_name_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (name)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-tracking_counters"><summary><code>tracking_counters</code><span>عدّاد سنوي لرقم التتبع HMS-YYYY-NNNNNN، يُزاد بقفل صف داخل عملية التسجيل.</span><span class="badge">FR-03</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">2 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>year</code></td><td><code>smallint</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span></td><td>السنة (بتوقيت دمشق)</td></tr>
+<tr><td><code>last_value</code></td><td><code>integer</code></td><td><b>لا</b></td><td><code>0</code></td><td></td><td>آخر رقم صادر</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>tracking_counters_non_negative</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((last_value &gt;= 0))</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-transactions"><summary><code>transactions</code><span>المعاملة: الحالة الحالية فقط (أين هي الآن ومن المسؤول). التاريخ في السجل، والمدد في الإسقاطات.</span><span class="badge">FR-03, FR-07</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">24 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>tracking_no</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>رقم التتبع HMS-YYYY-NNNNNN</td></tr>
+<tr><td><code>citizen_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>citizens</code></td><td>صاحب المعاملة</td></tr>
+<tr><td><code>submitter_citizen_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>citizens</code></td><td>مقدّم المعاملة إن كان غير صاحبها</td></tr>
+<tr><td><code>type_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transaction_types</code></td><td>نوع المعاملة</td></tr>
+<tr><td><code>subject</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>الموضوع</td></tr>
+<tr><td><code>description</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>الوصف</td></tr>
+<tr><td><code>notes</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>ملاحظات التسجيل</td></tr>
+<tr><td><code>target_days</code></td><td><code>integer</code></td><td><b>لا</b></td><td></td><td></td><td>لقطة المدة المستهدفة وقت التسجيل</td></tr>
+<tr><td><code>status</code></td><td><code>enum transaction_status</code></td><td><b>لا</b></td><td></td><td></td><td>الحالة الحالية</td></tr>
+<tr><td><code>current_department_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>departments</code></td><td>القسم المسؤول حالياً (NULL عند الإغلاق فقط)</td></tr>
+<tr><td><code>current_user_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>الموظف المسؤول حالياً (NULL = بانتظار توجيه الرئيس)</td></tr>
+<tr><td><code>reopen_count</code></td><td><code>smallint</code></td><td><b>لا</b></td><td><code>0</code></td><td></td><td>عدد مرات إعادة الفتح</td></tr>
+<tr><td><code>last_event_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت آخر حدث، لمنع تراجع الزمن</td></tr>
+<tr><td><code>limit_override_by</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>من سمح بتجاوز الحد اليومي</td></tr>
+<tr><td><code>limit_override_reason</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>سبب التجاوز</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>created_by</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>موظف التسجيل</td></tr>
+<tr><td><code>created_department_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>departments</code></td><td>قسم التسجيل</td></tr>
+<tr><td><code>closed_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>وقت آخر إغلاق</td></tr>
+<tr><td><code>closed_by</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>من أغلقها</td></tr>
+<tr><td><code>closed_department_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>departments</code></td><td>قسم الإغلاق (يحدد من يعيد الفتح)</td></tr>
+<tr><td><code>close_reason</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>سبب الرفض أو الإلغاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>transactions_close_reason_required</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((status &lt;&gt; ALL (ARRAY[&#x27;REJECTED&#x27;::transaction_status, &#x27;CANCELLED&#x27;::transaction_status])) OR ((close_reason IS NOT NULL) AND (length(TRIM(BOTH FROM close_reason)) &gt; 0))))</code></td></tr>
+<tr><td><code>transactions_closed_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((status = ANY (ARRAY[&#x27;COMPLETED&#x27;::transaction_status, &#x27;REJECTED&#x27;::transaction_status, &#x27;CANCELLED&#x27;::transaction_status])) = ((closed_at IS NOT NULL) AND (closed_by IS NOT NULL) AND (closed_department_id IS NOT NULL) AND (current_department_id IS NULL) AND (current_user_id IS NULL))))</code></td></tr>
+<tr><td><code>transactions_holder_user_required</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((status = ANY (ARRAY[&#x27;COMPLETED&#x27;::transaction_status, &#x27;REJECTED&#x27;::transaction_status, &#x27;CANCELLED&#x27;::transaction_status])) OR (status = ANY (ARRAY[&#x27;NEW&#x27;::transaction_status, &#x27;TRANSFERRED&#x27;::transaction_status])) OR (current_user_id IS NOT NULL)))</code></td></tr>
+<tr><td><code>transactions_limit_override_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((((limit_override_by IS NULL) AND (limit_override_reason IS NULL)) OR ((limit_override_by IS NOT NULL) AND (length(TRIM(BOTH FROM limit_override_reason)) &gt; 0))))</code></td></tr>
+<tr><td><code>transactions_open_has_department</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((status = ANY (ARRAY[&#x27;COMPLETED&#x27;::transaction_status, &#x27;REJECTED&#x27;::transaction_status, &#x27;CANCELLED&#x27;::transaction_status])) OR (current_department_id IS NOT NULL)))</code></td></tr>
+<tr><td><code>transactions_reopen_count_non_negative</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((reopen_count &gt;= 0))</code></td></tr>
+<tr><td><code>transactions_submitter_differs</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((submitter_citizen_id IS NULL) OR (submitter_citizen_id &lt;&gt; citizen_id)))</code></td></tr>
+<tr><td><code>transactions_target_days_positive</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((target_days &gt; 0))</code></td></tr>
+<tr><td><code>transactions_time_order</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((last_event_at &gt;= created_at) AND ((closed_at IS NULL) OR (closed_at &gt;= created_at))))</code></td></tr>
+<tr><td><code>transactions_tracking_no_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (tracking_no)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>transactions_citizen_idx</code></td><td><code style="white-space:normal">USING btree (citizen_id, created_at)</code></td></tr>
+<tr><td><code>transactions_closed_at_idx</code></td><td><code style="white-space:normal">USING btree (closed_at)</code></td></tr>
+<tr><td><code>transactions_created_at_idx</code></td><td><code style="white-space:normal">USING btree (created_at)</code></td></tr>
+<tr><td><code>transactions_current_department_idx</code></td><td><code style="white-space:normal">USING btree (current_department_id, status)</code></td></tr>
+<tr><td><code>transactions_current_user_idx</code></td><td><code style="white-space:normal">USING btree (current_user_id, status)</code></td></tr>
+<tr><td><code>transactions_status_idx</code></td><td><code style="white-space:normal">USING btree (status)</code></td></tr>
+<tr><td><code>transactions_type_created_idx</code></td><td><code style="white-space:normal">USING btree (type_id, created_at)</code></td></tr>
+</table>
+<b>الـTriggers</b><table><tr><th>الاسم</th><th>النوع</th><th>الدالة</th></tr>
+<tr><td><code>transactions_invariants</code></td><td>مؤجل عند COMMIT</td><td><code>tg_check_transaction_invariants()</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-transaction_events"><summary><code>transaction_events</code><span>سجل الحركة: المصدر الوحيد للحقيقة. للإضافة فقط.</span><span class="badge">FR-05..08, FR-14</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">17 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td><code>identity (always)</code></td><td><span class="pk">PK</span></td><td>المعرّف، وهو ترتيب الأحداث</td></tr>
+<tr><td><code>transaction_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transactions</code></td><td>المعاملة</td></tr>
+<tr><td><code>type</code></td><td><code>enum transaction_event_type</code></td><td><b>لا</b></td><td></td><td></td><td>نوع الحدث</td></tr>
+<tr><td><code>from_status</code></td><td><code>enum transaction_status</code></td><td>نعم</td><td></td><td></td><td>الحالة قبل الحدث</td></tr>
+<tr><td><code>to_status</code></td><td><code>enum transaction_status</code></td><td>نعم</td><td></td><td></td><td>الحالة بعد الحدث</td></tr>
+<tr><td><code>actor_type</code></td><td><code>enum actor_type</code></td><td><b>لا</b></td><td></td><td></td><td>نوع الفاعل: USER / CITIZEN / SYSTEM</td></tr>
+<tr><td><code>actor_user_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>الموظف الفاعل</td></tr>
+<tr><td><code>actor_access_token_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>citizen_access_tokens</code></td><td>رمز المواطن المستخدم (لا الرمز الخام)</td></tr>
+<tr><td><code>actor_department_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>departments</code></td><td>قسم الفاعل وقت الحدث (لقطة)</td></tr>
+<tr><td><code>from_department_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>departments</code></td><td>من قسم</td></tr>
+<tr><td><code>from_user_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>من موظف</td></tr>
+<tr><td><code>to_department_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>departments</code></td><td>إلى قسم</td></tr>
+<tr><td><code>to_user_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>إلى موظف</td></tr>
+<tr><td><code>note</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>ملاحظة أو سبب</td></tr>
+<tr><td><code>details</code></td><td><code>jsonb</code></td><td>نعم</td><td></td><td></td><td>مراجع إضافية بصيغة JSON</td></tr>
+<tr><td><code>occurred_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت الإجراء (يؤخذ بعد القفل)</td></tr>
+<tr><td><code>recorded_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>clock_timestamp()</code></td><td></td><td>وقت الإدراج الفعلي</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>transaction_events_actor_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((((actor_type = &#x27;USER&#x27;::actor_type) AND (actor_user_id IS NOT NULL) AND (actor_access_token_id IS NULL)) OR ((actor_type = &#x27;CITIZEN&#x27;::actor_type) AND (actor_user_id IS NULL) AND (actor_access_token_id IS NOT NULL)) OR ((actor_type = &#x27;SYSTEM&#x27;::actor_type) AND (actor_user_id IS NULL) AND (actor_access_token_id IS NULL))))</code></td></tr>
+<tr><td><code>transaction_events_reason_required</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((NOT ((type = ANY (ARRAY[&#x27;REOPENED&#x27;::transaction_event_type, &#x27;REDIRECTED&#x27;::transaction_event_type, &#x27;LIMIT_OVERRIDDEN&#x27;::transaction_event_type])) OR ((type = &#x27;STATUS_CHANGED&#x27;::transaction_event_type) AND (to_status = ANY (ARRAY[&#x27;REJECTED&#x27;::transaction_status, &#x27;CANCELLED&#x27;::transaction_status]))) OR (type = &#x27;NOTE_ADDED&#x27;::transaction_event_type))) OR ((note IS NOT NULL) AND (length(TRIM(BOTH FROM note)) &gt; 0))))</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>transaction_events_actor_idx</code></td><td><code style="white-space:normal">USING btree (actor_user_id, occurred_at)</code></td></tr>
+<tr><td><code>transaction_events_transaction_idx</code></td><td><code style="white-space:normal">USING btree (transaction_id, id)</code></td></tr>
+</table>
+<b>الـTriggers</b><table><tr><th>الاسم</th><th>النوع</th><th>الدالة</th></tr>
+<tr><td><code>transaction_events_append_only</code></td><td>BEFORE DELETE OR UPDATE</td><td><code>forbid_mutation()</code></td></tr>
+<tr><td><code>transaction_events_invariants</code></td><td>مؤجل عند COMMIT</td><td><code>tg_check_transaction_invariants()</code></td></tr>
+<tr><td><code>transaction_events_monotonic</code></td><td>BEFORE INSERT</td><td><code>transaction_events_monotonic()</code></td></tr>
+<tr><td><code>transaction_events_no_truncate</code></td><td>BEFORE TRUNCATE</td><td><code>forbid_mutation()</code></td></tr>
+</table>
+</div></details>
+<h3>الإسقاطات (المدد والمسار)</h3>
+<details class="tbl" id="t-department_visits"><summary><code>department_visits</code><span>إسقاط: كل مرور للمعاملة بقسم، من الوصول حتى المغادرة، مع رقم الزيارة.</span><span class="badge">FR-09</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">8 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td><code>identity (always)</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>transaction_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transactions</code></td><td>المعاملة</td></tr>
+<tr><td><code>department_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>departments</code></td><td>القسم</td></tr>
+<tr><td><code>visit_no</code></td><td><code>smallint</code></td><td><b>لا</b></td><td><code>0</code></td><td></td><td>رقم الزيارة لهذا القسم (تحسبه قاعدة البيانات)</td></tr>
+<tr><td><code>arrived_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>الوصول</td></tr>
+<tr><td><code>left_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>المغادرة (NULL = ما زالت فيه)</td></tr>
+<tr><td><code>arrival_event_id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>حدث الوصول</td></tr>
+<tr><td><code>departure_event_id</code></td><td><code>bigint</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>حدث المغادرة</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>department_visits_departure_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((left_at IS NULL) = (departure_event_id IS NULL)))</code></td></tr>
+<tr><td><code>department_visits_time_order</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((left_at IS NULL) OR (left_at &gt;= arrived_at)))</code></td></tr>
+<tr><td><code>department_visits_visit_positive</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((visit_no &gt; 0))</code></td></tr>
+<tr><td><code>department_visits_number_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (transaction_id, department_id, visit_no)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>department_visits_department_idx</code></td><td><code style="white-space:normal">USING btree (department_id, arrived_at)</code></td></tr>
+<tr><td><code>department_visits_one_open_per_transaction</code></td><td><code style="white-space:normal">UNIQUE USING btree (transaction_id) WHERE (left_at IS NULL)</code></td></tr>
+<tr><td><code>department_visits_transaction_idx</code></td><td><code style="white-space:normal">USING btree (transaction_id, arrived_at)</code></td></tr>
+</table>
+<b>الـTriggers</b><table><tr><th>الاسم</th><th>النوع</th><th>الدالة</th></tr>
+<tr><td><code>department_visits_invariants</code></td><td>مؤجل عند COMMIT</td><td><code>tg_check_transaction_invariants()</code></td></tr>
+<tr><td><code>department_visits_visit_no</code></td><td>BEFORE INSERT</td><td><code>department_visits_set_visit_no()</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-assignments"><summary><code>assignments</code><span>إسقاط: مسؤولية موظف داخل الزيارة: الإسناد، الاستلام، الانتهاء.</span><span class="badge">FR-09</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">10 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td><code>identity (always)</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>transaction_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transactions</code></td><td>المعاملة</td></tr>
+<tr><td><code>visit_id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>department_visits</code></td><td>الزيارة</td></tr>
+<tr><td><code>user_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>الموظف</td></tr>
+<tr><td><code>assigned_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت الإسناد</td></tr>
+<tr><td><code>received_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>وقت الاستلام</td></tr>
+<tr><td><code>ended_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>انتهاء المسؤولية</td></tr>
+<tr><td><code>assign_event_id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>حدث الإسناد</td></tr>
+<tr><td><code>receive_event_id</code></td><td><code>bigint</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>حدث الاستلام</td></tr>
+<tr><td><code>end_event_id</code></td><td><code>bigint</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>حدث الانتهاء</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>assignments_end_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((ended_at IS NULL) = (end_event_id IS NULL)))</code></td></tr>
+<tr><td><code>assignments_receive_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((received_at IS NULL) = (receive_event_id IS NULL)))</code></td></tr>
+<tr><td><code>assignments_time_order</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((((received_at IS NULL) OR (received_at &gt;= assigned_at)) AND ((ended_at IS NULL) OR (ended_at &gt;= COALESCE(received_at, assigned_at)))))</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>assignments_one_open_per_transaction</code></td><td><code style="white-space:normal">UNIQUE USING btree (transaction_id) WHERE (ended_at IS NULL)</code></td></tr>
+<tr><td><code>assignments_transaction_idx</code></td><td><code style="white-space:normal">USING btree (transaction_id, assigned_at)</code></td></tr>
+<tr><td><code>assignments_user_idx</code></td><td><code style="white-space:normal">USING btree (user_id, assigned_at)</code></td></tr>
+<tr><td><code>assignments_visit_idx</code></td><td><code style="white-space:normal">USING btree (visit_id)</code></td></tr>
+</table>
+<b>الـTriggers</b><table><tr><th>الاسم</th><th>النوع</th><th>الدالة</th></tr>
+<tr><td><code>assignments_invariants</code></td><td>مؤجل عند COMMIT</td><td><code>tg_check_transaction_invariants()</code></td></tr>
+<tr><td><code>assignments_validate</code></td><td>BEFORE INSERT</td><td><code>assignments_validate()</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-status_intervals"><summary><code>status_intervals</code><span>إسقاط: فترات الحالات المتصلة. أساس حساب انتظار المواطن والخارج والإغلاق.</span><span class="badge">FR-09, FR-11, FR-12</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">7 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td><code>identity (always)</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>transaction_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transactions</code></td><td>المعاملة</td></tr>
+<tr><td><code>status</code></td><td><code>enum transaction_status</code></td><td><b>لا</b></td><td></td><td></td><td>الحالة</td></tr>
+<tr><td><code>started_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>البداية</td></tr>
+<tr><td><code>ended_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>النهاية (NULL = الحالة الحالية)</td></tr>
+<tr><td><code>start_event_id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>حدث البداية</td></tr>
+<tr><td><code>end_event_id</code></td><td><code>bigint</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>حدث النهاية</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>status_intervals_end_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((ended_at IS NULL) = (end_event_id IS NULL)))</code></td></tr>
+<tr><td><code>status_intervals_time_order</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((ended_at IS NULL) OR (ended_at &gt;= started_at)))</code></td></tr>
+<tr><td><code>status_intervals_no_overlap</code></td><td>EXCLUDE</td><td><code style="white-space:normal">EXCLUDE USING gist (transaction_id WITH =, tstzrange(started_at, COALESCE(ended_at, &#x27;infinity&#x27;::timestamp with time zone), &#x27;[)&#x27;::text) WITH &amp;&amp;)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>status_intervals_one_open_per_transaction</code></td><td><code style="white-space:normal">UNIQUE USING btree (transaction_id) WHERE (ended_at IS NULL)</code></td></tr>
+<tr><td><code>status_intervals_status_idx</code></td><td><code style="white-space:normal">USING btree (status, started_at)</code></td></tr>
+<tr><td><code>status_intervals_transaction_idx</code></td><td><code style="white-space:normal">USING btree (transaction_id, started_at)</code></td></tr>
+</table>
+<b>الـTriggers</b><table><tr><th>الاسم</th><th>النوع</th><th>الدالة</th></tr>
+<tr><td><code>status_intervals_invariants</code></td><td>مؤجل عند COMMIT</td><td><code>tg_check_transaction_invariants()</code></td></tr>
+</table>
+</div></details>
+<h3>وحدات V1.2</h3>
+<details class="tbl" id="t-citizen_access_tokens"><summary><code>citizen_access_tokens</code><span>رموز المواطن: رمز QR للتتبع، وروابط رفع الوثائق. تُخزَّن البصمة فقط.</span><span class="badge">V1.2</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">13 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>purpose</code></td><td><code>enum access_token_purpose</code></td><td><b>لا</b></td><td></td><td></td><td>TRACKING (QR) أو UPLOAD (رابط رفع)</td></tr>
+<tr><td><code>transaction_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transactions</code></td><td>المعاملة</td></tr>
+<tr><td><code>citizen_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>citizens</code></td><td>المواطن صاحبها</td></tr>
+<tr><td><code>document_request_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>document_requests</code></td><td>طلب النواقص (لروابط الرفع فقط)</td></tr>
+<tr><td><code>token_hash</code></td><td><code>bytea</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>SHA-256 للرمز (32 بايت)</td></tr>
+<tr><td><code>issued_by</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>الموظف المُصدِر</td></tr>
+<tr><td><code>issued_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت الإصدار</td></tr>
+<tr><td><code>expires_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>الانتهاء</td></tr>
+<tr><td><code>revoked_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>وقت الإبطال</td></tr>
+<tr><td><code>revoked_by</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>من أبطله</td></tr>
+<tr><td><code>last_used_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>آخر استخدام</td></tr>
+<tr><td><code>use_count</code></td><td><code>integer</code></td><td><b>لا</b></td><td><code>0</code></td><td></td><td>عدد الاستخدامات</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>citizen_access_tokens_hash_length</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((octet_length(token_hash) = 32))</code></td></tr>
+<tr><td><code>citizen_access_tokens_purpose_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((purpose = &#x27;UPLOAD&#x27;::access_token_purpose) = (document_request_id IS NOT NULL)))</code></td></tr>
+<tr><td><code>citizen_access_tokens_revoke_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((revoked_at IS NULL) = (revoked_by IS NULL)))</code></td></tr>
+<tr><td><code>citizen_access_tokens_time_order</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((((expires_at IS NULL) OR (expires_at &gt; issued_at)) AND ((revoked_at IS NULL) OR (revoked_at &gt;= issued_at))))</code></td></tr>
+<tr><td><code>citizen_access_tokens_use_count</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((use_count &gt;= 0))</code></td></tr>
+<tr><td><code>citizen_access_tokens_token_hash_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (token_hash)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>citizen_access_tokens_one_live_tracking</code></td><td><code style="white-space:normal">UNIQUE USING btree (transaction_id) WHERE ((purpose = &#x27;TRACKING&#x27;::access_token_purpose) AND (revoked_at IS NULL))</code></td></tr>
+<tr><td><code>citizen_access_tokens_transaction_idx</code></td><td><code style="white-space:normal">USING btree (transaction_id)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-daily_transaction_counters"><summary><code>daily_transaction_counters</code><span>عدّاد يومي لكل مواطن (بتاريخ دمشق) لتطبيق الحد اليومي.</span><span class="badge">V1.2</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">4 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>citizen_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span> <span class="fk">FK</span> → <code>citizens</code></td><td>المواطن</td></tr>
+<tr><td><code>local_date</code></td><td><code>date</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span></td><td>التاريخ بتوقيت دمشق</td></tr>
+<tr><td><code>role</code></td><td><code>enum counter_role</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span></td><td>OWNER (صاحب) أو SUBMITTER (مقدّم)</td></tr>
+<tr><td><code>count</code></td><td><code>integer</code></td><td><b>لا</b></td><td><code>0</code></td><td></td><td>عدد المعاملات في ذلك اليوم</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>daily_transaction_counters_non_negative</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((count &gt;= 0))</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-external_entities"><summary><code>external_entities</code><span>كتالوج الجهات الخارجية (محاكم، وزارات، ...).</span><span class="badge">V1.2</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">7 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>name</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>الاسم</td></tr>
+<tr><td><code>kind</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>نوع الجهة</td></tr>
+<tr><td><code>contact_info</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>معلومات التواصل</td></tr>
+<tr><td><code>is_active</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>true</code></td><td></td><td>نشط؟ (البديل عن الحذف)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>external_entities_name_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (name)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-external_transfers"><summary><code>external_transfers</code><span>خروج المعاملة لجهة خارجية وعودتها، مع المسؤول الداخلي.</span><span class="badge">V1.2</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">14 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>transaction_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transactions</code></td><td>المعاملة</td></tr>
+<tr><td><code>external_entity_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>external_entities</code></td><td>الجهة الخارجية</td></tr>
+<tr><td><code>reason</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>سبب الإرسال (إلزامي)</td></tr>
+<tr><td><code>reference_no</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>رقم الكتاب الصادر</td></tr>
+<tr><td><code>location</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>مكان الملف</td></tr>
+<tr><td><code>internal_owner_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>المسؤول الداخلي أثناء الخروج</td></tr>
+<tr><td><code>sent_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت الإرسال</td></tr>
+<tr><td><code>sent_by</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>المُرسِل</td></tr>
+<tr><td><code>send_event_id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>حدث الإرسال</td></tr>
+<tr><td><code>returned_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>وقت العودة (NULL = في الخارج)</td></tr>
+<tr><td><code>returned_by</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>مستلم العودة</td></tr>
+<tr><td><code>return_note</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>ملاحظة العودة</td></tr>
+<tr><td><code>return_event_id</code></td><td><code>bigint</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>حدث العودة</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>external_transfers_reason_not_blank</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((length(TRIM(BOTH FROM reason)) &gt; 0))</code></td></tr>
+<tr><td><code>external_transfers_return_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((((returned_at IS NULL) = (returned_by IS NULL)) AND ((returned_at IS NULL) = (return_event_id IS NULL))))</code></td></tr>
+<tr><td><code>external_transfers_time_order</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((returned_at IS NULL) OR (returned_at &gt;= sent_at)))</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>external_transfers_entity_idx</code></td><td><code style="white-space:normal">USING btree (external_entity_id, sent_at)</code></td></tr>
+<tr><td><code>external_transfers_one_open_per_transaction</code></td><td><code style="white-space:normal">UNIQUE USING btree (transaction_id) WHERE (returned_at IS NULL)</code></td></tr>
+<tr><td><code>external_transfers_transaction_idx</code></td><td><code style="white-space:normal">USING btree (transaction_id, sent_at)</code></td></tr>
+</table>
+<b>الـTriggers</b><table><tr><th>الاسم</th><th>النوع</th><th>الدالة</th></tr>
+<tr><td><code>external_transfers_invariants</code></td><td>مؤجل عند COMMIT</td><td><code>tg_check_transaction_invariants()</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-document_types"><summary><code>document_types</code><span>كتالوج الوثائق مع الأنواع والأحجام المسموحة.</span><span class="badge">V1.2</span><span class="badge warn">لاحقة (V1.2)</span><span class="muted" style="font-weight:400">8 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>name</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>الاسم</td></tr>
+<tr><td><code>description</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>وصف</td></tr>
+<tr><td><code>allowed_mime_types</code></td><td><code>text[]</code></td><td><b>لا</b></td><td></td><td></td><td>أنواع الملفات المسموحة</td></tr>
+<tr><td><code>max_size_bytes</code></td><td><code>integer</code></td><td><b>لا</b></td><td></td><td></td><td>الحجم الأقصى بالبايت</td></tr>
+<tr><td><code>is_active</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>true</code></td><td></td><td>نشط؟ (البديل عن الحذف)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>document_types_max_size_positive</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((max_size_bytes &gt; 0))</code></td></tr>
+<tr><td><code>document_types_mime_not_empty</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((cardinality(allowed_mime_types) &gt; 0))</code></td></tr>
+<tr><td><code>document_types_name_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (name)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-type_requirements"><summary><code>type_requirements</code><span>الوثائق المطلوبة لكل نوع معاملة.</span><span class="badge">V1.2</span><span class="badge warn">لاحقة (V1.2)</span><span class="muted" style="font-weight:400">5 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>transaction_type_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span> <span class="fk">FK</span> → <code>transaction_types</code></td><td>نوع المعاملة</td></tr>
+<tr><td><code>document_type_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span> <span class="fk">FK</span> → <code>document_types</code></td><td>الوثيقة</td></tr>
+<tr><td><code>is_mandatory</code></td><td><code>boolean</code></td><td><b>لا</b></td><td><code>true</code></td><td></td><td>إلزامية؟</td></tr>
+<tr><td><code>notes</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>ملاحظات</td></tr>
+<tr><td><code>sort_order</code></td><td><code>smallint</code></td><td><b>لا</b></td><td><code>0</code></td><td></td><td>الترتيب</td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-document_requests"><summary><code>document_requests</code><span>طلب نواقص موجّه للمواطن.</span><span class="badge">V1.2</span><span class="badge warn">لاحقة (V1.2)</span><span class="muted" style="font-weight:400">9 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>transaction_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transactions</code></td><td>المعاملة</td></tr>
+<tr><td><code>status</code></td><td><code>enum document_request_status</code></td><td><b>لا</b></td><td><code>&#x27;OPEN&#x27;</code></td><td></td><td>حالة الطلب</td></tr>
+<tr><td><code>message</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>النص الموجّه للمواطن</td></tr>
+<tr><td><code>requested_by</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>الموظف الطالب</td></tr>
+<tr><td><code>requested_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت الطلب</td></tr>
+<tr><td><code>due_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>المهلة</td></tr>
+<tr><td><code>closed_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>وقت الإغلاق</td></tr>
+<tr><td><code>closed_by</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>من أغلقه</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>document_requests_closed_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((status = ANY (ARRAY[&#x27;COMPLETED&#x27;::document_request_status, &#x27;CANCELLED&#x27;::document_request_status])) = (closed_at IS NOT NULL)))</code></td></tr>
+<tr><td><code>document_requests_message_not_blank</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((length(TRIM(BOTH FROM message)) &gt; 0))</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>document_requests_transaction_idx</code></td><td><code style="white-space:normal">USING btree (transaction_id, requested_at)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-requested_documents"><summary><code>requested_documents</code><span>عناصر طلب النواقص، مع لقطة الاسم والإلزام وقت الطلب.</span><span class="badge">V1.2</span><span class="badge warn">لاحقة (V1.2)</span><span class="muted" style="font-weight:400">6 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>request_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>document_requests</code></td><td>الطلب</td></tr>
+<tr><td><code>document_type_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>document_types</code></td><td>الوثيقة من الكتالوج (NULL لعنصر حر)</td></tr>
+<tr><td><code>title_snapshot</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>لقطة اسم الوثيقة</td></tr>
+<tr><td><code>is_mandatory</code></td><td><code>boolean</code></td><td><b>لا</b></td><td></td><td></td><td>لقطة الإلزام</td></tr>
+<tr><td><code>status</code></td><td><code>enum requested_document_status</code></td><td><b>لا</b></td><td><code>&#x27;PENDING&#x27;</code></td><td></td><td>حالة العنصر</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>requested_documents_title_not_blank</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((length(TRIM(BOTH FROM title_snapshot)) &gt; 0))</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>requested_documents_request_idx</code></td><td><code style="white-space:normal">USING btree (request_id)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-document_uploads"><summary><code>document_uploads</code><span>محاولات الرفع. كل محاولة صف جديد، والملف في تخزين خاص.</span><span class="badge">V1.2</span><span class="badge warn">لاحقة (V1.2)</span><span class="muted" style="font-weight:400">16 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>requested_document_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>requested_documents</code></td><td>العنصر المطلوب</td></tr>
+<tr><td><code>source</code></td><td><code>enum upload_source</code></td><td><b>لا</b></td><td></td><td></td><td>STAFF أو CITIZEN_LINK</td></tr>
+<tr><td><code>uploaded_by_user_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>الموظف الرافع</td></tr>
+<tr><td><code>access_token_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>citizen_access_tokens</code></td><td>رابط المواطن المستخدم</td></tr>
+<tr><td><code>uploaded_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت الرفع</td></tr>
+<tr><td><code>storage_key</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="uk">UQ</span></td><td>مفتاح الملف في التخزين الخاص</td></tr>
+<tr><td><code>original_filename</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>اسم الملف الأصلي</td></tr>
+<tr><td><code>mime_type</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>النوع المكتشف من المحتوى</td></tr>
+<tr><td><code>size_bytes</code></td><td><code>bigint</code></td><td><b>لا</b></td><td></td><td></td><td>الحجم</td></tr>
+<tr><td><code>sha256</code></td><td><code>char(64)</code></td><td><b>لا</b></td><td></td><td></td><td>بصمة الملف</td></tr>
+<tr><td><code>scan_status</code></td><td><code>enum upload_scan_status</code></td><td><b>لا</b></td><td><code>&#x27;PENDING&#x27;</code></td><td></td><td>نتيجة الفحص</td></tr>
+<tr><td><code>review_status</code></td><td><code>enum upload_review_status</code></td><td><b>لا</b></td><td><code>&#x27;PENDING&#x27;</code></td><td></td><td>نتيجة المراجعة</td></tr>
+<tr><td><code>reviewed_by</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>المراجِع</td></tr>
+<tr><td><code>reviewed_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>وقت المراجعة</td></tr>
+<tr><td><code>rejection_reason</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>سبب الرفض</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>document_uploads_rejection_reason</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((review_status &lt;&gt; &#x27;REJECTED&#x27;::upload_review_status) OR ((rejection_reason IS NOT NULL) AND (length(TRIM(BOTH FROM rejection_reason)) &gt; 0))))</code></td></tr>
+<tr><td><code>document_uploads_review_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((review_status = &#x27;PENDING&#x27;::upload_review_status) = ((reviewed_at IS NULL) AND (reviewed_by IS NULL))))</code></td></tr>
+<tr><td><code>document_uploads_size_positive</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((size_bytes &gt; 0))</code></td></tr>
+<tr><td><code>document_uploads_source_consistency</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((((source = &#x27;STAFF&#x27;::upload_source) AND (uploaded_by_user_id IS NOT NULL) AND (access_token_id IS NULL)) OR ((source = &#x27;CITIZEN_LINK&#x27;::upload_source) AND (uploaded_by_user_id IS NULL) AND (access_token_id IS NOT NULL))))</code></td></tr>
+<tr><td><code>document_uploads_time_order</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((reviewed_at IS NULL) OR (reviewed_at &gt;= uploaded_at)))</code></td></tr>
+<tr><td><code>document_uploads_storage_key_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (storage_key)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>document_uploads_item_idx</code></td><td><code style="white-space:normal">USING btree (requested_document_id, uploaded_at)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-communications"><summary><code>communications</code><span>محاولات التواصل مع المواطن ونتيجتها.</span><span class="badge">V1.2</span><span class="badge warn">لاحقة (V1.2)</span><span class="muted" style="font-weight:400">10 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>transaction_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>transactions</code></td><td>المعاملة</td></tr>
+<tr><td><code>actor_user_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>الموظف</td></tr>
+<tr><td><code>channel</code></td><td><code>enum communication_channel</code></td><td><b>لا</b></td><td></td><td></td><td>القناة</td></tr>
+<tr><td><code>outcome</code></td><td><code>enum communication_outcome</code></td><td><b>لا</b></td><td></td><td></td><td>النتيجة</td></tr>
+<tr><td><code>contact_value</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>الرقم المستخدم (لقطة)</td></tr>
+<tr><td><code>note</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>ملاحظة</td></tr>
+<tr><td><code>occurred_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td></td><td></td><td>وقت التواصل</td></tr>
+<tr><td><code>recorded_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>clock_timestamp()</code></td><td></td><td>وقت التسجيل</td></tr>
+<tr><td><code>event_id</code></td><td><code>bigint</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>الحدث المرتبط</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>communications_time_order</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK ((occurred_at &lt;= (recorded_at + &#x27;00:01:00&#x27;::interval)))</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>communications_transaction_idx</code></td><td><code style="white-space:normal">USING btree (transaction_id, occurred_at)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-notifications"><summary><code>notifications</code><span>إشعارات الموظفين داخل النظام.</span><span class="badge">V1.2</span><span class="badge warn">لاحقة (V1.2)</span><span class="muted" style="font-weight:400">9 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td><code>gen_random_uuid()</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>recipient_user_id</code></td><td><code>uuid</code></td><td><b>لا</b></td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>المستلم</td></tr>
+<tr><td><code>type</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>نوع الإشعار</td></tr>
+<tr><td><code>transaction_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>transactions</code></td><td>المعاملة</td></tr>
+<tr><td><code>event_id</code></td><td><code>bigint</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>transaction_events</code></td><td>الحدث</td></tr>
+<tr><td><code>payload</code></td><td><code>jsonb</code></td><td>نعم</td><td></td><td></td><td>بيانات العرض</td></tr>
+<tr><td><code>dedupe_key</code></td><td><code>text</code></td><td>نعم</td><td></td><td><span class="uk">UQ</span></td><td>مفتاح منع التكرار</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+<tr><td><code>read_at</code></td><td><code>timestamptz</code></td><td>نعم</td><td></td><td></td><td>وقت القراءة</td></tr>
+</table>
+<b>القيود</b><table><tr><th>الاسم</th><th>النوع</th><th>التعريف</th></tr>
+<tr><td><code>notifications_time_order</code></td><td>CHECK</td><td><code style="white-space:normal">CHECK (((read_at IS NULL) OR (read_at &gt;= created_at)))</code></td></tr>
+<tr><td><code>notifications_dedupe_key_unique</code></td><td>UNIQUE</td><td><code style="white-space:normal">UNIQUE (dedupe_key)</code></td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>notifications_recipient_idx</code></td><td><code style="white-space:normal">USING btree (recipient_user_id, created_at)</code></td></tr>
+<tr><td><code>notifications_recipient_unread_idx</code></td><td><code style="white-space:normal">USING btree (recipient_user_id, created_at) WHERE (read_at IS NULL)</code></td></tr>
+</table>
+</div></details>
+<details class="tbl" id="t-settings"><summary><code>settings</code><span>إعدادات العمل (مثل قيمة الحد اليومي). بلا أسرار.</span><span class="badge">V1.2</span><span class="badge warn">لاحقة (V1.2)</span><span class="muted" style="font-weight:400">5 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>key</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td><span class="pk">PK</span></td><td>المفتاح</td></tr>
+<tr><td><code>value</code></td><td><code>jsonb</code></td><td><b>لا</b></td><td></td><td></td><td>القيمة (JSON)</td></tr>
+<tr><td><code>description</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>وصف</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت آخر تعديل للصف</td></tr>
+<tr><td><code>updated_by</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>آخر من عدّل</td></tr>
+</table>
+</div></details>
+<h3>التدقيق</h3>
+<details class="tbl" id="t-audit_logs"><summary><code>audit_logs</code><span>سجل التدقيق الإداري: عمليات المدير، تعديل المواطنين، الدخول. للإضافة فقط.</span><span class="badge">FR-14</span><span class="badge ">النواة</span><span class="muted" style="font-weight:400">10 عموداً</span></summary><div class="body">
+<table><tr><th>العمود</th><th>النوع</th><th>NULL</th><th>افتراضي</th><th>مفتاح</th><th>الوصف</th></tr>
+<tr><td><code>id</code></td><td><code>bigint</code></td><td><b>لا</b></td><td><code>identity (always)</code></td><td><span class="pk">PK</span></td><td>المعرّف</td></tr>
+<tr><td><code>actor_id</code></td><td><code>uuid</code></td><td>نعم</td><td></td><td><span class="fk">FK</span> → <code>users</code></td><td>المنفّذ (NULL لدخول فاشل باسم غير موجود)</td></tr>
+<tr><td><code>action</code></td><td><code>text</code></td><td><b>لا</b></td><td></td><td></td><td>العملية، مثل user.ban</td></tr>
+<tr><td><code>entity_type</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>نوع الكيان</td></tr>
+<tr><td><code>entity_id</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>معرّف الكيان</td></tr>
+<tr><td><code>before</code></td><td><code>jsonb</code></td><td>نعم</td><td></td><td></td><td>القيم قبل (منقّاة)</td></tr>
+<tr><td><code>after</code></td><td><code>jsonb</code></td><td>نعم</td><td></td><td></td><td>القيم بعد (منقّاة)</td></tr>
+<tr><td><code>ip_address</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>عنوان IP</td></tr>
+<tr><td><code>user_agent</code></td><td><code>text</code></td><td>نعم</td><td></td><td></td><td>المتصفح</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code></td><td><b>لا</b></td><td><code>now()</code></td><td></td><td>وقت الإنشاء</td></tr>
+</table>
+<b>الفهارس</b><table><tr><th>الاسم</th><th>التعريف</th></tr>
+<tr><td><code>audit_logs_actor_idx</code></td><td><code style="white-space:normal">USING btree (actor_id, created_at)</code></td></tr>
+<tr><td><code>audit_logs_created_at_idx</code></td><td><code style="white-space:normal">USING btree (created_at)</code></td></tr>
+<tr><td><code>audit_logs_entity_idx</code></td><td><code style="white-space:normal">USING btree (entity_type, entity_id, created_at)</code></td></tr>
+</table>
+<b>الـTriggers</b><table><tr><th>الاسم</th><th>النوع</th><th>الدالة</th></tr>
+<tr><td><code>audit_logs_append_only</code></td><td>BEFORE DELETE OR UPDATE</td><td><code>forbid_mutation()</code></td></tr>
+<tr><td><code>audit_logs_no_truncate</code></td><td>BEFORE TRUNCATE</td><td><code>forbid_mutation()</code></td></tr>
+</table>
+</div></details>
+</section>
+<section id="rels"><h2>6. العلاقات (75)</h2><p class="muted">كل العلاقات <b>ON DELETE RESTRICT</b> (لا يُحذف أب له سجلات)، عدا ما هو مذكور CASCADE، وهي جداول Better Auth الداخلية وجداول الربط.</p><table><tr><th>الجدول</th><th>العمود</th><th>يشير إلى</th><th>التعدد</th><th>عند الحذف</th></tr>
+<tr><td><code>accounts</code></td><td><code>user_id</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td><span class="badge warn">CASCADE</span></td></tr>
+<tr><td><code>assignments</code></td><td><code>assign_event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>assignments</code></td><td><code>end_event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>assignments</code></td><td><code>receive_event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>assignments</code></td><td><code>transaction_id</code></td><td><code>transactions.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>assignments</code></td><td><code>user_id</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>assignments</code></td><td><code>visit_id</code></td><td><code>department_visits.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>audit_logs</code></td><td><code>actor_id</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>citizen_access_tokens</code></td><td><code>citizen_id</code></td><td><code>citizens.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>citizen_access_tokens</code></td><td><code>document_request_id</code></td><td><code>document_requests.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>citizen_access_tokens</code></td><td><code>issued_by</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>citizen_access_tokens</code></td><td><code>revoked_by</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>citizen_access_tokens</code></td><td><code>transaction_id</code></td><td><code>transactions.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>citizens</code></td><td><code>created_by</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>citizens</code></td><td><code>updated_by</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>communications</code></td><td><code>actor_user_id</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>communications</code></td><td><code>event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>communications</code></td><td><code>transaction_id</code></td><td><code>transactions.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>daily_transaction_counters</code></td><td><code>citizen_id</code></td><td><code>citizens.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>department_visits</code></td><td><code>arrival_event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>department_visits</code></td><td><code>department_id</code></td><td><code>departments.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>department_visits</code></td><td><code>departure_event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>department_visits</code></td><td><code>transaction_id</code></td><td><code>transactions.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>departments</code></td><td><code>directorate_id</code></td><td><code>directorates.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>departments</code></td><td><code>head_user_id</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← 0..1</span></td><td>RESTRICT</td></tr>
+<tr><td><code>document_requests</code></td><td><code>closed_by</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>document_requests</code></td><td><code>requested_by</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>document_requests</code></td><td><code>transaction_id</code></td><td><code>transactions.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>document_uploads</code></td><td><code>access_token_id</code></td><td><code>citizen_access_tokens.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>document_uploads</code></td><td><code>requested_document_id</code></td><td><code>requested_documents.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>document_uploads</code></td><td><code>reviewed_by</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>document_uploads</code></td><td><code>uploaded_by_user_id</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>external_transfers</code></td><td><code>external_entity_id</code></td><td><code>external_entities.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>external_transfers</code></td><td><code>internal_owner_id</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>external_transfers</code></td><td><code>return_event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>external_transfers</code></td><td><code>returned_by</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>external_transfers</code></td><td><code>send_event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>external_transfers</code></td><td><code>sent_by</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>external_transfers</code></td><td><code>transaction_id</code></td><td><code>transactions.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>notifications</code></td><td><code>event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>notifications</code></td><td><code>recipient_user_id</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>notifications</code></td><td><code>transaction_id</code></td><td><code>transactions.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>requested_documents</code></td><td><code>document_type_id</code></td><td><code>document_types.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>requested_documents</code></td><td><code>request_id</code></td><td><code>document_requests.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>role_permissions</code></td><td><code>permission_code</code></td><td><code>permissions.code</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>role_permissions</code></td><td><code>role_code</code></td><td><code>roles.code</code></td><td><span class="ltr">1 ← N</span></td><td><span class="badge warn">CASCADE</span></td></tr>
+<tr><td><code>sessions</code></td><td><code>user_id</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td><span class="badge warn">CASCADE</span></td></tr>
+<tr><td><code>settings</code></td><td><code>updated_by</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>status_intervals</code></td><td><code>end_event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>status_intervals</code></td><td><code>start_event_id</code></td><td><code>transaction_events.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>status_intervals</code></td><td><code>transaction_id</code></td><td><code>transactions.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transaction_events</code></td><td><code>actor_access_token_id</code></td><td><code>citizen_access_tokens.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transaction_events</code></td><td><code>actor_department_id</code></td><td><code>departments.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transaction_events</code></td><td><code>actor_user_id</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transaction_events</code></td><td><code>from_department_id</code></td><td><code>departments.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transaction_events</code></td><td><code>from_user_id</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transaction_events</code></td><td><code>to_department_id</code></td><td><code>departments.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transaction_events</code></td><td><code>to_user_id</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transaction_events</code></td><td><code>transaction_id</code></td><td><code>transactions.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transaction_types</code></td><td><code>initial_department_id</code></td><td><code>departments.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>citizen_id</code></td><td><code>citizens.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>closed_by</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>closed_department_id</code></td><td><code>departments.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>created_by</code></td><td><code>users.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>created_department_id</code></td><td><code>departments.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>current_department_id</code></td><td><code>departments.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>current_user_id</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>limit_override_by</code></td><td><code>users.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>submitter_citizen_id</code></td><td><code>citizens.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>transactions</code></td><td><code>type_id</code></td><td><code>transaction_types.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>type_requirements</code></td><td><code>document_type_id</code></td><td><code>document_types.id</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>type_requirements</code></td><td><code>transaction_type_id</code></td><td><code>transaction_types.id</code></td><td><span class="ltr">1 ← N</span></td><td><span class="badge warn">CASCADE</span></td></tr>
+<tr><td><code>users</code></td><td><code>department_id</code></td><td><code>departments.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>users</code></td><td><code>directorate_id</code></td><td><code>directorates.id</code></td><td><span class="ltr">0..1 ← N</span></td><td>RESTRICT</td></tr>
+<tr><td><code>users</code></td><td><code>role</code></td><td><code>roles.code</code></td><td><span class="ltr">1 ← N</span></td><td>RESTRICT</td></tr>
+</table></section>
+<section id="rules"><h2>7. القواعد وكيف تحققت</h2><p>كل قاعدة عمل مربوطة بالآلية التي تفرضها، وباسم الكائن في قاعدة البيانات، وبالاختبار الذي يثبتها.</p>
+<h3>طبقات الحماية</h3><table><tr><th>الطبقة</th><th>كيف تعمل</th><th>عدد القواعد</th></tr>
+<tr><td><span class="badge">قيد صف</span></td><td>CHECK / UNIQUE / FK: يرفض الصف المخالف فوراً</td><td>16</td></tr>
+<tr><td><span class="badge">فهرس قيدي</span></td><td>فهرس فريد جزئي أو EXCLUDE: يمنع التكرار والتداخل حتى مع التزامن</td><td>3</td></tr>
+<tr><td><span class="badge">Trigger</span></td><td>دالة تعمل قبل الكتابة وتفحص جداول أخرى</td><td>9</td></tr>
+<tr><td><span class="badge">Trigger مؤجل</span></td><td>Constraint Trigger يعمل عند COMMIT بعد كتابة كل صفوف الإجراء، ويُرجع الإجراء كله إن فشل</td><td>8</td></tr>
+<tr><td><span class="badge">صلاحيات</span></td><td>صلاحيات أدوار PostgreSQL: التطبيق لا يملك الأمر أصلاً</td><td>4</td></tr>
+<tr><td><span class="badge">تطبيق + قاعدة</span></td><td>التطبيق ينفذ الخطوة، وقاعدة البيانات تضمن ما يجعلها آمنة (قفل، فريد، مؤجل)</td><td>7</td></tr>
+<tr><td><span class="badge">تطبيق</span></td><td>منطق في الكود، مثبت باختبار</td><td>1</td></tr>
+</table>
+<div class="callout"><b>لماذا Triggers مؤجلة؟</b> الإجراء الواحد (مثل التحويل) يكتب في 4 جداول: الحدث، الزيارة، الإسناد، فترة الحالة، ثم المعاملة. في منتصف الإجراء تكون البيانات غير متسقة مؤقتاً بالضرورة. الـTrigger المؤجل ينتظر حتى COMMIT، ثم يفحص الصورة الكاملة. إن وُجد أي خلل، يُرجع الإجراء كله. قيد CHECK لا يستطيع ذلك لأنه لا يرى إلا صفاً واحداً.</div>
+<h3>بيانات المواطن</h3><table><tr><th>#</th><th>القاعدة</th><th>الطبقة</th><th>الآلية</th><th>الكائن</th><th>الإثبات</th></tr>
+<tr><td>R01</td><td>الرقم الوطني لا يتكرر</td><td><span class="badge layer">قيد صف</span></td><td>UNIQUE</td><td><code>citizens_national_id_unique</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">rejects a duplicate national id</div></td></tr>
+<tr><td>R02</td><td>الرقم الوطني 11 رقماً بالضبط (نص لا عدد)</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>citizens_national_id_format</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">rejects a malformed national id, phone and WhatsApp number</div></td></tr>
+<tr><td>R03</td><td>الهاتف وواتساب بصيغة 09XXXXXXXX</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>citizens_phone_format</code> <code>citizens_whatsapp_format</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">rejects a malformed national id, phone and WhatsApp number</div></td></tr>
+<tr><td>R04</td><td>الاسم غير فارغ</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>citizens_full_name_not_blank</code></td><td><span class="badge warn">قيد مطبّق، بلا اختبار مخصص</span></td></tr>
+</table>
+<h3>المعاملة وحالتها</h3><table><tr><th>#</th><th>القاعدة</th><th>الطبقة</th><th>الآلية</th><th>الكائن</th><th>الإثبات</th></tr>
+<tr><td>R05</td><td>رقم التتبع فريد وبلا فجوات حتى مع التزامن والتراجع</td><td><span class="badge layer">تطبيق + قاعدة</span></td><td>UNIQUE + قفل صف العدّاد</td><td><code>transactions_tracking_no_unique</code> <code>tracking_counters</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">20 parallel creations get unique, gap-free tracking numbers even with rollbacks in between</div></td></tr>
+<tr><td>R06</td><td>كل معاملة مفتوحة لها قسم مسؤول</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>transactions_open_has_department</code></td><td><span class="badge warn">قيد مطبّق، بلا اختبار مخصص</span></td></tr>
+<tr><td>R07</td><td>كل حالة مفتوحة عدا TRANSFERRED لها موظف مسؤول</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>transactions_holder_user_required</code></td><td><span class="badge warn">قيد مطبّق، بلا اختبار مخصص</span></td></tr>
+<tr><td>R08</td><td>المغلقة لها وقت ومنفذ وقسم إغلاق، ولا جهة حالية</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>transactions_closed_consistency</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a status change without its status interval is rolled back</div></td></tr>
+<tr><td>R09</td><td>الحالة NEW لحظية ولا تُحفظ</td><td><span class="badge layer">Trigger مؤجل</span></td><td>Constraint Trigger</td><td><code>check_transaction_invariants</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">NEW can never be committed</div></td></tr>
+<tr><td>R10</td><td>التوجيه الأول إلى القسم المحدد في النوع</td><td><span class="badge layer">تطبيق + قاعدة</span></td><td>NOT NULL FK</td><td><code>transaction_types.initial_department_id</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">the type routes the new transaction to its initial department head (no user yet)</div></td></tr>
+<tr><td>R11</td><td>المدة المستهدفة لقطة لا تتغير بأثر رجعي</td><td><span class="badge layer">تطبيق + قاعدة</span></td><td>عمود NOT NULL + CHECK</td><td><code>transactions.target_days</code></td><td><span class="badge warn">قيد مطبّق، بلا اختبار مخصص</span></td></tr>
+<tr><td>R12</td><td>المقدّم غير صاحب المعاملة</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>transactions_submitter_differs</code></td><td><span class="badge warn">قيد مطبّق، بلا اختبار مخصص</span></td></tr>
+</table>
+<h3>سجل الحركة والأسباب</h3><table><tr><th>#</th><th>القاعدة</th><th>الطبقة</th><th>الآلية</th><th>الكائن</th><th>الإثبات</th></tr>
+<tr><td>R13</td><td>سبب إلزامي للرفض والإلغاء</td><td><span class="badge layer">قيد صف</span></td><td>CHECK ×2</td><td><code>transactions_close_reason_required</code> <code>transaction_events_reason_required</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">reasons are required for reject, cancel, reopen and notes</div></td></tr>
+<tr><td>R14</td><td>سبب إلزامي لإعادة الفتح والتوجيه الطارئ والاستثناء، ونص للملاحظة</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>transaction_events_reason_required</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">reasons are required for reject, cancel, reopen and notes</div></td></tr>
+<tr><td>R15</td><td>الفاعل موظف أو مواطن عبر رمز أو النظام، بلا خلط</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>transaction_events_actor_consistency</code></td><td><span class="badge warn">قيد مطبّق، بلا اختبار مخصص</span></td></tr>
+<tr><td>R16</td><td>الزمن لا يرجع للخلف داخل المعاملة</td><td><span class="badge layer">Trigger</span></td><td>BEFORE INSERT</td><td><code>transaction_events_monotonic</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">event time cannot go backwards</div></td></tr>
+<tr><td>R17</td><td>وقت الإجراء يؤخذ بعد القفل، فالمنتظر لا يسجل وقتاً أقدم</td><td><span class="badge layer">تطبيق + قاعدة</span></td><td>FOR UPDATE + clock_timestamp + last_event_at</td><td><code>check_transaction_invariants</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a request that waited for the lock never records an earlier time than the previous action</div></td></tr>
+<tr><td>R18</td><td>السجل لا يُعدَّل ولا يُحذف</td><td><span class="badge layer">Trigger</span></td><td>BEFORE UPDATE/DELETE/TRUNCATE</td><td><code>forbid_mutation (4 triggers)</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">even the schema owner is stopped by the append-only trigger</div></td></tr>
+</table>
+<h3>تناسق المسار (بين الجداول)</h3><table><tr><th>#</th><th>القاعدة</th><th>الطبقة</th><th>الآلية</th><th>الكائن</th><th>الإثبات</th></tr>
+<tr><td>R19</td><td>فترة حالة مفتوحة واحدة وتساوي الحالة الحالية</td><td><span class="badge layer">Trigger مؤجل</span></td><td>فهرس جزئي + Constraint Trigger</td><td><code>status_intervals_one_open_per_transaction</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a status change without its status interval is rolled back</div></td></tr>
+<tr><td>R20</td><td>فترات الحالة لا تتداخل</td><td><span class="badge layer">فهرس قيدي</span></td><td>EXCLUDE USING gist</td><td><code>status_intervals_no_overlap</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a second open visit or overlapping status intervals are rejected</div></td></tr>
+<tr><td>R21</td><td>الفترات متصلة بلا فجوات وتبدأ عند الإنشاء</td><td><span class="badge layer">Trigger مؤجل</span></td><td>Constraint Trigger</td><td><code>check_transaction_invariants</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">status intervals with a gap or starting before creation are rolled back</div></td></tr>
+<tr><td>R22</td><td>زيارة مفتوحة واحدة وتساوي القسم الحالي</td><td><span class="badge layer">Trigger مؤجل</span></td><td>فهرس جزئي + Constraint Trigger</td><td><code>department_visits_one_open_per_transaction</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a second open visit or overlapping status intervals are rejected</div></td></tr>
+<tr><td>R23</td><td>رقم الزيارة: نفسه داخل القسم، +1 عند العودة</td><td><span class="badge layer">Trigger</span></td><td>BEFORE INSERT</td><td><code>department_visits_set_visit_no</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">numbers department visits per CORE-03 (same inside a department, +1 on return)</div></td></tr>
+<tr><td>R24</td><td>إسناد مفتوح واحد يطابق المسؤول الحالي وحالة الاستلام</td><td><span class="badge layer">Trigger مؤجل</span></td><td>فهرس جزئي + Constraint Trigger</td><td><code>assignments_one_open_per_transaction</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">setting a current user without an assignment is rolled back</div></td></tr>
+<tr><td>R25</td><td>الإسناد لعضو نشط في قسم الزيارة فقط</td><td><span class="badge layer">Trigger</span></td><td>BEFORE INSERT</td><td><code>assignments_validate</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">assignment to a user of another department, or a disabled user, is rejected</div></td></tr>
+<tr><td>R26</td><td>المغلقة بلا زيارة ولا إسناد مفتوح</td><td><span class="badge layer">Trigger مؤجل</span></td><td>Constraint Trigger</td><td><code>check_transaction_invariants</code></td><td><span class="badge warn">قيد مطبّق، بلا اختبار مخصص</span></td></tr>
+<tr><td>R27</td><td>AT_EXTERNAL ⇔ حركة خارجية مفتوحة واحدة</td><td><span class="badge layer">Trigger مؤجل</span></td><td>فهرس جزئي + Constraint Trigger</td><td><code>external_transfers_one_open_per_transaction</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">AT_EXTERNAL without an external transfer is rolled back</div></td></tr>
+<tr><td>R28</td><td>الإسقاطات قابلة لإعادة البناء من السجل</td><td><span class="badge layer">تطبيق</span></td><td>projectEvents()</td><td><code>src/database/projections/projection.ts</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">rebuilding the projections from the events gives exactly the stored rows</div></td></tr>
+<tr><td>R29</td><td>الإجراء كله ينجح أو يتراجع كله</td><td><span class="badge layer">تطبيق + قاعدة</span></td><td>Transaction واحدة + قيود مؤجلة</td><td><code>—</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a failed action leaves nothing behind (rollback)</div></td></tr>
+</table>
+<h3>التزامن</h3><table><tr><th>#</th><th>القاعدة</th><th>الطبقة</th><th>الآلية</th><th>الكائن</th><th>الإثبات</th></tr>
+<tr><td>R30</td><td>استلامان متزامنان: فائز واحد</td><td><span class="badge layer">تطبيق + قاعدة</span></td><td>SELECT … FOR UPDATE</td><td><code>transactions (قفل صف)</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">two simultaneous receives: exactly one wins, the other waits for the lock and is refused</div></td></tr>
+<tr><td>R31</td><td>الحد اليومي يصمد أمام الطلبات المتوازية</td><td><span class="badge layer">تطبيق + قاعدة</span></td><td>INSERT … ON CONFLICT DO UPDATE (قفل صف) + مقارنة في التطبيق</td><td><code>daily_transaction_counters</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">daily limit holds under parallel creation for the same citizen</div></td></tr>
+<tr><td>R32</td><td>الاستثناء من الحد يسجّل من وافق ولماذا</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>transactions_limit_override_consistency</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">daily limit holds under parallel creation for the same citizen</div></td></tr>
+</table>
+<h3>رمز المواطن (QR)</h3><table><tr><th>#</th><th>القاعدة</th><th>الطبقة</th><th>الآلية</th><th>الكائن</th><th>الإثبات</th></tr>
+<tr><td>R33</td><td>تخزين بصمة SHA-256 فقط (32 بايت)، والبصمة فريدة</td><td><span class="badge layer">قيد صف</span></td><td>CHECK + UNIQUE</td><td><code>citizen_access_tokens_hash_length</code> <code>citizen_access_tokens_token_hash_unique</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">each transaction has one live QR tracking token stored only as a hash</div></td></tr>
+<tr><td>R34</td><td>رمز تتبع حي واحد لكل معاملة</td><td><span class="badge layer">فهرس قيدي</span></td><td>فهرس فريد جزئي</td><td><code>citizen_access_tokens_one_live_tracking</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">each transaction has one live QR tracking token stored only as a hash</div></td></tr>
+<tr><td>R35</td><td>رابط الرفع مقيد بطلب نواقص واحد</td><td><span class="badge layer">قيد صف</span></td><td>CHECK</td><td><code>citizen_access_tokens_purpose_consistency</code></td><td><span class="badge warn">قيد مطبّق، بلا اختبار مخصص</span></td></tr>
+</table>
+<h3>الأدوار والتنظيم</h3><table><tr><th>#</th><th>القاعدة</th><th>الطبقة</th><th>الآلية</th><th>الكائن</th><th>الإثبات</th></tr>
+<tr><td>R36</td><td>الدور يجب أن يكون موجوداً</td><td><span class="badge layer">قيد صف</span></td><td>FK</td><td><code>users_role_roles_code_fk</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">rejects an unknown role (FK to roles)</div></td></tr>
+<tr><td>R37</td><td>مرتكز الدور: قسم أو مديرية حسب الدور</td><td><span class="badge layer">Trigger</span></td><td>BEFORE INSERT/UPDATE</td><td><code>users_validate_role</code></td><td><span class="badge ok">✓ 2 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a department-anchored role requires a department<br>a directorate manager requires a directorate</div></td></tr>
+<tr><td>R38</td><td>لا يُمنح دور غير نشط</td><td><span class="badge layer">Trigger</span></td><td>BEFORE INSERT/UPDATE</td><td><code>users_validate_role</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">an inactive role cannot be given to new users</div></td></tr>
+<tr><td>R39</td><td>رئيس واحد لكل قسم، وشخص يرأس قسماً واحداً</td><td><span class="badge layer">قيد صف</span></td><td>عمود + UNIQUE</td><td><code>departments_head_user_id_unique</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">at most one head per department, and one person heads one department</div></td></tr>
+<tr><td>R40</td><td>رئيس القسم عضو نشط فيه</td><td><span class="badge layer">Trigger</span></td><td>BEFORE INSERT/UPDATE</td><td><code>departments_validate_head</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a department head must be a member of that department</div></td></tr>
+<tr><td>R41</td><td>لا تعطيل ولا نقل لموظف لديه معاملات مفتوحة أو يرأس قسماً</td><td><span class="badge layer">Trigger</span></td><td>BEFORE UPDATE</td><td><code>users_protect_responsibilities</code></td><td><span class="badge ok">✓ 2 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a user with an open assignment cannot be disabled or moved<br>a department head cannot be disabled before another head is appointed</div></td></tr>
+<tr><td>R42</td><td>لا تعطيل ولا تخفيض لآخر مدير</td><td><span class="badge layer">Trigger مؤجل</span></td><td>Constraint Trigger</td><td><code>users_keep_last_admin</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">the last active administrator cannot be disabled or demoted</div></td></tr>
+<tr><td>R43</td><td>قسم نافذة واحدة فقط</td><td><span class="badge layer">فهرس قيدي</span></td><td>فهرس فريد جزئي</td><td><code>departments_single_window_unique</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">only one single-window department</div></td></tr>
+<tr><td>R44</td><td>لا تعطيل لقسم لديه معاملات مفتوحة</td><td><span class="badge layer">Trigger</span></td><td>BEFORE UPDATE</td><td><code>departments_protect_open_work</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">a department with open transactions cannot be deactivated</div></td></tr>
+</table>
+<h3>صلاحيات قاعدة البيانات</h3><table><tr><th>#</th><th>القاعدة</th><th>الطبقة</th><th>الآلية</th><th>الكائن</th><th>الإثبات</th></tr>
+<tr><td>R45</td><td>دور التطبيق بلا UPDATE/DELETE/TRUNCATE على السجلات</td><td><span class="badge layer">صلاحيات</span></td><td>REVOKE</td><td><code>masar_app</code></td><td><span class="badge ok">✓ 5 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">the runtime role has no UPDATE / DELETE / TRUNCATE on history<br>the runtime role has no UPDATE / DELETE / TRUNCATE on history<br>the runtime role cannot delete core records<br>the runtime role can delete expired sessions (Better Auth)<br>the runtime role has no UPDATE / DELETE / TRUNCATE on history</div></td></tr>
+<tr><td>R46</td><td>دور التطبيق لا يستطيع تعطيل الـTriggers</td><td><span class="badge layer">صلاحيات</span></td><td>ليس مالك الجداول</td><td><code>masar_owner / masar_app</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">the runtime role cannot disable triggers (not the table owner)</div></td></tr>
+<tr><td>R47</td><td>لا حذف للبيانات الأساسية من التطبيق</td><td><span class="badge layer">صلاحيات</span></td><td>لا DELETE + FK RESTRICT</td><td><code>masar_app</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">the runtime role cannot delete core records</div></td></tr>
+<tr><td>R48</td><td>حذف الجلسات المنتهية مسموح لـBetter Auth</td><td><span class="badge layer">صلاحيات</span></td><td>GRANT DELETE</td><td><code>sessions</code> <code>verifications</code></td><td><span class="badge ok">✓ 1 اختبار</span><div class="muted" style="font-size:12px;direction:ltr;text-align:left">the runtime role can delete expired sessions (Better Auth)</div></td></tr>
+</table>
+</section>
+<section id="security"><h2>8. الأمان والصلاحيات</h2><div class="grid2"><div><h3>دورا قاعدة البيانات</h3><table><tr><th>الدور</th><th>الاستخدام</th></tr><tr><td><code>masar_owner</code></td><td>مالك المخطط، يشغّل الـMigrations فقط</td></tr><tr><td><code>masar_app</code></td><td>الـAPI أثناء التشغيل. ليس مالكاً، فلا يعطّل الـTriggers ولا يغيّر المخطط</td></tr></table>
+<h3>مبادئ</h3><ul><li>كلمات السر في <code>accounts.password</code> كبصمة فقط، ولا تُرجع من الـAPI.</li><li>رموز المواطن: بصمة SHA-256 فقط، والرمز الخام لا يُخزّن.</li><li>الملفات خارج قاعدة البيانات في تخزين خاص (<code>storage_key</code>).</li><li>قيم التدقيق تُنقّى من كلمات السر والرموز والجلسات.</li><li>لا أسرار في جدول <code>settings</code>.</li></ul></div>
+<div><h3>صلاحيات <code>masar_app</code> الفعلية</h3><table><tr><th>الجدول</th><th>الصلاحيات</th></tr>
+<tr><td><code>accounts</code> <code>assignments</code> <code>citizen_access_tokens</code> <code>citizens</code> <code>communications</code> <code>daily_transaction_counters</code> <code>department_visits</code> <code>departments</code> <code>directorates</code> <code>document_requests</code> <code>document_types</code> <code>document_uploads</code> <code>external_entities</code> <code>external_transfers</code> <code>notifications</code> <code>permissions</code> <code>requested_documents</code> <code>roles</code> <code>settings</code> <code>status_intervals</code> <code>tracking_counters</code> <code>transaction_types</code> <code>transactions</code> <code>type_requirements</code> <code>users</code></td><td><code>INSERT, SELECT, UPDATE</code></td></tr>
+<tr><td><code>role_permissions</code> <code>sessions</code> <code>verifications</code></td><td><code>DELETE, INSERT, SELECT, UPDATE</code></td></tr>
+<tr><td><code>audit_logs</code> <code>transaction_events</code></td><td><code>INSERT, SELECT</code></td></tr>
+</table></div></div></section>
+<section id="rbac"><h2>9. الأدوار والصلاحيات المبذورة</h2><table><tr><th>الدور</th><th>الاسم</th><th>المرتكز</th><th>عدد الصلاحيات</th></tr>
+<tr><td><code>ADMIN</code></td><td>مدير النظام</td><td><code>NONE</code></td><td>29</td></tr>
+<tr><td><code>DIRECTORATE_MANAGER</code></td><td>مدير المديرية</td><td><code>DIRECTORATE</code></td><td>5</td></tr>
+<tr><td><code>DEPT_HEAD</code></td><td>رئيس القسم</td><td><code>DEPARTMENT</code></td><td>14</td></tr>
+<tr><td><code>DEPT_EMPLOYEE</code></td><td>موظف القسم</td><td><code>DEPARTMENT</code></td><td>10</td></tr>
+<tr><td><code>WINDOW_CLERK</code></td><td>موظف النافذة الواحدة</td><td><code>DEPARTMENT</code></td><td>14</td></tr>
+</table><h3>مصفوفة المنح (النطاق)</h3><table><tr><th>الصلاحية</th><th>مدير النظام</th><th>مدير المديرية</th><th>رئيس القسم</th><th>موظف القسم</th><th>موظف النافذة الواحدة</th></tr>
+<tr><td><code>audit.view</code> <span class="muted">عرض سجل التدقيق</span></td><td>الكل</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>external_entity.manage</code> <span class="muted">إدارة الجهات الخارجية</span></td><td>الكل</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>org.manage</code> <span class="muted">إدارة المديريات والأقسام</span></td><td>الكل</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>role.manage</code> <span class="muted">إدارة الأدوار والصلاحيات</span></td><td>الكل</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>settings.manage</code> <span class="muted">إدارة الإعدادات</span></td><td>الكل</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>type.manage</code> <span class="muted">إدارة أنواع المعاملات والوثائق</span></td><td>الكل</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>user.manage</code> <span class="muted">إدارة المستخدمين</span></td><td>الكل</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>access_token.issue</code> <span class="muted">إصدار وإبطال رموز المواطن</span></td><td>الكل</td><td></td><td></td><td></td><td>الكل</td></tr>
+<tr><td><code>citizen.manage</code> <span class="muted">إدارة المواطنين</span></td><td>الكل</td><td></td><td></td><td></td><td>الكل</td></tr>
+<tr><td><code>citizen.view_full</code> <span class="muted">عرض البيانات الشخصية كاملة</span></td><td>الكل</td><td></td><td></td><td></td><td>الكل</td></tr>
+<tr><td><code>communication.log</code> <span class="muted">تسجيل تواصل مع المواطن</span></td><td>الكل</td><td></td><td>ذاتي</td><td>ذاتي</td><td>الكل</td></tr>
+<tr><td><code>document.request</code> <span class="muted">طلب نواقص</span></td><td>الكل</td><td></td><td>ذاتي</td><td>ذاتي</td><td>ذاتي</td></tr>
+<tr><td><code>document.review</code> <span class="muted">مراجعة الوثائق</span></td><td>الكل</td><td></td><td>القسم</td><td>ذاتي</td><td>ذاتي</td></tr>
+<tr><td><code>dashboard.view</code> <span class="muted">لوحة التحكم</span></td><td>الكل</td><td>المديرية</td><td>القسم</td><td></td><td></td></tr>
+<tr><td><code>report.view</code> <span class="muted">التقارير</span></td><td>الكل</td><td>المديرية</td><td>القسم</td><td></td><td></td></tr>
+<tr><td><code>daily_limit.override</code> <span class="muted">استثناء من الحد اليومي</span></td><td>الكل</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>transaction.add_note</code> <span class="muted">إضافة ملاحظة</span></td><td>الكل</td><td></td><td>ذاتي</td><td>ذاتي</td><td>ذاتي</td></tr>
+<tr><td><code>transaction.assign</code> <span class="muted">توجيه معاملة لموظف</span></td><td>الكل</td><td></td><td>القسم</td><td></td><td></td></tr>
+<tr><td><code>transaction.cancel</code> <span class="muted">إلغاء معاملة</span></td><td>الكل</td><td></td><td></td><td></td><td>الكل</td></tr>
+<tr><td><code>transaction.change_status</code> <span class="muted">انتظار المواطن والاستئناف</span></td><td>الكل</td><td></td><td>ذاتي</td><td>ذاتي</td><td>ذاتي</td></tr>
+<tr><td><code>transaction.complete</code> <span class="muted">إنجاز معاملة</span></td><td>الكل</td><td></td><td></td><td></td><td>ذاتي</td></tr>
+<tr><td><code>transaction.create</code> <span class="muted">تسجيل معاملة</span></td><td>الكل</td><td></td><td></td><td></td><td>الكل</td></tr>
+<tr><td><code>transaction.receive</code> <span class="muted">استلام معاملة</span></td><td>الكل</td><td></td><td>ذاتي</td><td>ذاتي</td><td>ذاتي</td></tr>
+<tr><td><code>transaction.redirect</code> <span class="muted">إعادة توجيه طارئة</span></td><td>الكل</td><td>المديرية</td><td></td><td></td><td></td></tr>
+<tr><td><code>transaction.reject</code> <span class="muted">رفض معاملة</span></td><td>الكل</td><td></td><td>ذاتي</td><td>ذاتي</td><td></td></tr>
+<tr><td><code>transaction.reopen</code> <span class="muted">إعادة فتح معاملة</span></td><td>الكل</td><td>المديرية</td><td>القسم</td><td></td><td></td></tr>
+<tr><td><code>transaction.send_external</code> <span class="muted">إرسال لجهة خارجية واستعادة</span></td><td>الكل</td><td></td><td>ذاتي</td><td>ذاتي</td><td></td></tr>
+<tr><td><code>transaction.transfer</code> <span class="muted">تحويل معاملة</span></td><td>الكل</td><td></td><td>ذاتي</td><td>ذاتي</td><td>ذاتي</td></tr>
+<tr><td><code>transaction.view</code> <span class="muted">عرض المعاملات</span></td><td>الكل</td><td>المديرية</td><td>القسم</td><td>القسم</td><td>الكل</td></tr>
+</table></section>
+<section id="enums"><h2>10. الأنواع المعدّدة</h2><table><tr><th>النوع</th><th>الوصف</th><th>القيم</th></tr>
+<tr><td><code>access_token_purpose</code></td><td>غرض رمز المواطن</td><td><code>{</code> <code>T</code> <code>R</code> <code>A</code> <code>C</code> <code>K</code> <code>I</code> <code>N</code> <code>G</code> <code>,</code> <code>U</code> <code>P</code> <code>L</code> <code>O</code> <code>A</code> <code>D</code> <code>}</code></td></tr>
+<tr><td><code>actor_type</code></td><td>نوع الفاعل</td><td><code>{</code> <code>U</code> <code>S</code> <code>E</code> <code>R</code> <code>,</code> <code>C</code> <code>I</code> <code>T</code> <code>I</code> <code>Z</code> <code>E</code> <code>N</code> <code>,</code> <code>S</code> <code>Y</code> <code>S</code> <code>T</code> <code>E</code> <code>M</code> <code>}</code></td></tr>
+<tr><td><code>communication_channel</code></td><td>قناة التواصل</td><td><code>{</code> <code>P</code> <code>H</code> <code>O</code> <code>N</code> <code>E</code> <code>,</code> <code>W</code> <code>H</code> <code>A</code> <code>T</code> <code>S</code> <code>A</code> <code>P</code> <code>P</code> <code>,</code> <code>S</code> <code>M</code> <code>S</code> <code>,</code> <code>I</code> <code>N</code> <code>_</code> <code>P</code> <code>E</code> <code>R</code> <code>S</code> <code>O</code> <code>N</code> <code>,</code> <code>O</code> <code>T</code> <code>H</code> <code>E</code> <code>R</code> <code>}</code></td></tr>
+<tr><td><code>communication_outcome</code></td><td>نتيجة التواصل</td><td><code>{</code> <code>R</code> <code>E</code> <code>A</code> <code>C</code> <code>H</code> <code>E</code> <code>D</code> <code>,</code> <code>N</code> <code>O</code> <code>_</code> <code>A</code> <code>N</code> <code>S</code> <code>W</code> <code>E</code> <code>R</code> <code>,</code> <code>W</code> <code>R</code> <code>O</code> <code>N</code> <code>G</code> <code>_</code> <code>N</code> <code>U</code> <code>M</code> <code>B</code> <code>E</code> <code>R</code> <code>,</code> <code>W</code> <code>H</code> <code>A</code> <code>T</code> <code>S</code> <code>A</code> <code>P</code> <code>P</code> <code>_</code> <code>O</code> <code>P</code> <code>E</code> <code>N</code> <code>E</code> <code>D</code> <code>,</code> <code>M</code> <code>E</code> <code>S</code> <code>S</code> <code>A</code> <code>G</code> <code>E</code> <code>_</code> <code>S</code> <code>E</code> <code>N</code> <code>T</code> <code>,</code> <code>O</code> <code>T</code> <code>H</code> <code>E</code> <code>R</code> <code>}</code></td></tr>
+<tr><td><code>counter_role</code></td><td>دور العدّاد اليومي</td><td><code>{</code> <code>O</code> <code>W</code> <code>N</code> <code>E</code> <code>R</code> <code>,</code> <code>S</code> <code>U</code> <code>B</code> <code>M</code> <code>I</code> <code>T</code> <code>T</code> <code>E</code> <code>R</code> <code>}</code></td></tr>
+<tr><td><code>document_request_status</code></td><td>حالة طلب النواقص</td><td><code>{</code> <code>O</code> <code>P</code> <code>E</code> <code>N</code> <code>,</code> <code>P</code> <code>A</code> <code>R</code> <code>T</code> <code>I</code> <code>A</code> <code>L</code> <code>L</code> <code>Y</code> <code>_</code> <code>S</code> <code>U</code> <code>B</code> <code>M</code> <code>I</code> <code>T</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>S</code> <code>U</code> <code>B</code> <code>M</code> <code>I</code> <code>T</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>C</code> <code>O</code> <code>M</code> <code>P</code> <code>L</code> <code>E</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>C</code> <code>A</code> <code>N</code> <code>C</code> <code>E</code> <code>L</code> <code>L</code> <code>E</code> <code>D</code> <code>}</code></td></tr>
+<tr><td><code>permission_scope</code></td><td>نطاق الصلاحية</td><td><code>{</code> <code>O</code> <code>W</code> <code>N</code> <code>,</code> <code>D</code> <code>E</code> <code>P</code> <code>A</code> <code>R</code> <code>T</code> <code>M</code> <code>E</code> <code>N</code> <code>T</code> <code>,</code> <code>D</code> <code>I</code> <code>R</code> <code>E</code> <code>C</code> <code>T</code> <code>O</code> <code>R</code> <code>A</code> <code>T</code> <code>E</code> <code>,</code> <code>A</code> <code>L</code> <code>L</code> <code>}</code></td></tr>
+<tr><td><code>requested_document_status</code></td><td>حالة عنصر الطلب</td><td><code>{</code> <code>P</code> <code>E</code> <code>N</code> <code>D</code> <code>I</code> <code>N</code> <code>G</code> <code>,</code> <code>U</code> <code>P</code> <code>L</code> <code>O</code> <code>A</code> <code>D</code> <code>E</code> <code>D</code> <code>,</code> <code>A</code> <code>C</code> <code>C</code> <code>E</code> <code>P</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>R</code> <code>E</code> <code>J</code> <code>E</code> <code>C</code> <code>T</code> <code>E</code> <code>D</code> <code>}</code></td></tr>
+<tr><td><code>role_anchor</code></td><td>مرتكز الدور</td><td><code>{</code> <code>N</code> <code>O</code> <code>N</code> <code>E</code> <code>,</code> <code>D</code> <code>E</code> <code>P</code> <code>A</code> <code>R</code> <code>T</code> <code>M</code> <code>E</code> <code>N</code> <code>T</code> <code>,</code> <code>D</code> <code>I</code> <code>R</code> <code>E</code> <code>C</code> <code>T</code> <code>O</code> <code>R</code> <code>A</code> <code>T</code> <code>E</code> <code>}</code></td></tr>
+<tr><td><code>transaction_event_type</code></td><td>أنواع أحداث السجل</td><td><code>{</code> <code>C</code> <code>R</code> <code>E</code> <code>A</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>T</code> <code>R</code> <code>A</code> <code>N</code> <code>S</code> <code>F</code> <code>E</code> <code>R</code> <code>R</code> <code>E</code> <code>D</code> <code>,</code> <code>A</code> <code>S</code> <code>S</code> <code>I</code> <code>G</code> <code>N</code> <code>E</code> <code>D</code> <code>,</code> <code>R</code> <code>E</code> <code>C</code> <code>E</code> <code>I</code> <code>V</code> <code>E</code> <code>D</code> <code>,</code> <code>S</code> <code>T</code> <code>A</code> <code>T</code> <code>U</code> <code>S</code> <code>_</code> <code>C</code> <code>H</code> <code>A</code> <code>N</code> <code>G</code> <code>E</code> <code>D</code> <code>,</code> <code>N</code> <code>O</code> <code>T</code> <code>E</code> <code>_</code> <code>A</code> <code>D</code> <code>D</code> <code>E</code> <code>D</code> <code>,</code> <code>R</code> <code>E</code> <code>O</code> <code>P</code> <code>E</code> <code>N</code> <code>E</code> <code>D</code> <code>,</code> <code>R</code> <code>E</code> <code>D</code> <code>I</code> <code>R</code> <code>E</code> <code>C</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>D</code> <code>O</code> <code>C</code> <code>U</code> <code>M</code> <code>E</code> <code>N</code> <code>T</code> <code>S</code> <code>_</code> <code>R</code> <code>E</code> <code>Q</code> <code>U</code> <code>E</code> <code>S</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>D</code> <code>O</code> <code>C</code> <code>U</code> <code>M</code> <code>E</code> <code>N</code> <code>T</code> <code>_</code> <code>U</code> <code>P</code> <code>L</code> <code>O</code> <code>A</code> <code>D</code> <code>E</code> <code>D</code> <code>,</code> <code>D</code> <code>O</code> <code>C</code> <code>U</code> <code>M</code> <code>E</code> <code>N</code> <code>T</code> <code>_</code> <code>R</code> <code>E</code> <code>V</code> <code>I</code> <code>E</code> <code>W</code> <code>E</code> <code>D</code> <code>,</code> <code>S</code> <code>E</code> <code>N</code> <code>T</code> <code>_</code> <code>E</code> <code>X</code> <code>T</code> <code>E</code> <code>R</code> <code>N</code> <code>A</code> <code>L</code> <code>,</code> <code>R</code> <code>E</code> <code>T</code> <code>U</code> <code>R</code> <code>N</code> <code>E</code> <code>D</code> <code>_</code> <code>E</code> <code>X</code> <code>T</code> <code>E</code> <code>R</code> <code>N</code> <code>A</code> <code>L</code> <code>,</code> <code>C</code> <code>O</code> <code>M</code> <code>M</code> <code>U</code> <code>N</code> <code>I</code> <code>C</code> <code>A</code> <code>T</code> <code>I</code> <code>O</code> <code>N</code> <code>_</code> <code>L</code> <code>O</code> <code>G</code> <code>G</code> <code>E</code> <code>D</code> <code>,</code> <code>A</code> <code>C</code> <code>C</code> <code>E</code> <code>S</code> <code>S</code> <code>_</code> <code>T</code> <code>O</code> <code>K</code> <code>E</code> <code>N</code> <code>_</code> <code>I</code> <code>S</code> <code>S</code> <code>U</code> <code>E</code> <code>D</code> <code>,</code> <code>A</code> <code>C</code> <code>C</code> <code>E</code> <code>S</code> <code>S</code> <code>_</code> <code>T</code> <code>O</code> <code>K</code> <code>E</code> <code>N</code> <code>_</code> <code>R</code> <code>E</code> <code>V</code> <code>O</code> <code>K</code> <code>E</code> <code>D</code> <code>,</code> <code>L</code> <code>I</code> <code>M</code> <code>I</code> <code>T</code> <code>_</code> <code>O</code> <code>V</code> <code>E</code> <code>R</code> <code>R</code> <code>I</code> <code>D</code> <code>D</code> <code>E</code> <code>N</code> <code>}</code></td></tr>
+<tr><td><code>transaction_status</code></td><td>حالات المعاملة</td><td><code>{</code> <code>N</code> <code>E</code> <code>W</code> <code>,</code> <code>T</code> <code>R</code> <code>A</code> <code>N</code> <code>S</code> <code>F</code> <code>E</code> <code>R</code> <code>R</code> <code>E</code> <code>D</code> <code>,</code> <code>I</code> <code>N</code> <code>_</code> <code>P</code> <code>R</code> <code>O</code> <code>G</code> <code>R</code> <code>E</code> <code>S</code> <code>S</code> <code>,</code> <code>W</code> <code>A</code> <code>I</code> <code>T</code> <code>I</code> <code>N</code> <code>G</code> <code>_</code> <code>C</code> <code>I</code> <code>T</code> <code>I</code> <code>Z</code> <code>E</code> <code>N</code> <code>,</code> <code>D</code> <code>O</code> <code>C</code> <code>U</code> <code>M</code> <code>E</code> <code>N</code> <code>T</code> <code>S</code> <code>_</code> <code>R</code> <code>E</code> <code>V</code> <code>I</code> <code>E</code> <code>W</code> <code>,</code> <code>A</code> <code>T</code> <code>_</code> <code>E</code> <code>X</code> <code>T</code> <code>E</code> <code>R</code> <code>N</code> <code>A</code> <code>L</code> <code>,</code> <code>R</code> <code>E</code> <code>O</code> <code>P</code> <code>E</code> <code>N</code> <code>E</code> <code>D</code> <code>_</code> <code>R</code> <code>E</code> <code>V</code> <code>I</code> <code>E</code> <code>W</code> <code>,</code> <code>C</code> <code>O</code> <code>M</code> <code>P</code> <code>L</code> <code>E</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>R</code> <code>E</code> <code>J</code> <code>E</code> <code>C</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>C</code> <code>A</code> <code>N</code> <code>C</code> <code>E</code> <code>L</code> <code>L</code> <code>E</code> <code>D</code> <code>}</code></td></tr>
+<tr><td><code>upload_review_status</code></td><td>نتيجة مراجعة الملف</td><td><code>{</code> <code>P</code> <code>E</code> <code>N</code> <code>D</code> <code>I</code> <code>N</code> <code>G</code> <code>,</code> <code>A</code> <code>C</code> <code>C</code> <code>E</code> <code>P</code> <code>T</code> <code>E</code> <code>D</code> <code>,</code> <code>R</code> <code>E</code> <code>J</code> <code>E</code> <code>C</code> <code>T</code> <code>E</code> <code>D</code> <code>}</code></td></tr>
+<tr><td><code>upload_scan_status</code></td><td>نتيجة فحص الملف</td><td><code>{</code> <code>P</code> <code>E</code> <code>N</code> <code>D</code> <code>I</code> <code>N</code> <code>G</code> <code>,</code> <code>C</code> <code>L</code> <code>E</code> <code>A</code> <code>N</code> <code>,</code> <code>B</code> <code>L</code> <code>O</code> <code>C</code> <code>K</code> <code>E</code> <code>D</code> <code>,</code> <code>E</code> <code>R</code> <code>R</code> <code>O</code> <code>R</code> <code>}</code></td></tr>
+<tr><td><code>upload_source</code></td><td>مصدر الرفع</td><td><code>{</code> <code>S</code> <code>T</code> <code>A</code> <code>F</code> <code>F</code> <code>,</code> <code>C</code> <code>I</code> <code>T</code> <code>I</code> <code>Z</code> <code>E</code> <code>N</code> <code>_</code> <code>L</code> <code>I</code> <code>N</code> <code>K</code> <code>}</code></td></tr>
+</table></section>
+<section id="tests"><h2>11. الاختبارات</h2><p>آخر تشغيل: <b>49/49 ناجحة</b> على PostgreSQL 17.12. كل ملف ينشئ قاعدة جديدة من الـMigrations ويحذفها بعده، والتطبيق يعمل بدور <code>masar_app</code>، واختبارات التزامن على اتصالات مستقلة.</p>
+<h3><code>test/database/concurrency.db-spec.ts</code></h3><table><tr><th>المجموعة</th><th>الاختبار</th><th>النتيجة</th></tr>
+<tr><td class="muted">concurrency on separate connections</td><td style="direction:ltr;text-align:left">two simultaneous receives: exactly one wins, the other waits for the lock and is refused</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">concurrency on separate connections</td><td style="direction:ltr;text-align:left">a request that waited for the lock never records an earlier time than the previous action</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">concurrency on separate connections</td><td style="direction:ltr;text-align:left">20 parallel creations get unique, gap-free tracking numbers even with rollbacks in between</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">concurrency on separate connections</td><td style="direction:ltr;text-align:left">daily limit holds under parallel creation for the same citizen</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">concurrency on separate connections</td><td style="direction:ltr;text-align:left">each transaction has one live QR tracking token stored only as a hash</td><td><span class="badge ok">ناجح</span></td></tr>
+</table>
+<h3><code>test/database/lifecycle.db-spec.ts</code></h3><table><tr><th>المجموعة</th><th>الاختبار</th><th>النتيجة</th></tr>
+<tr><td class="muted">full lifecycle on PostgreSQL</td><td style="direction:ltr;text-align:left">runs create -&gt; assign -&gt; receive -&gt; internal move -&gt; wait -&gt; resume -&gt; other dept -&gt; back -&gt; external -&gt; window -&gt; complete -&gt; reopen -&gt; complete</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">full lifecycle on PostgreSQL</td><td style="direction:ltr;text-align:left">numbers department visits per CORE-03 (same inside a department, +1 on return)</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">full lifecycle on PostgreSQL</td><td style="direction:ltr;text-align:left">rebuilding the projections from the events gives exactly the stored rows</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">full lifecycle on PostgreSQL</td><td style="direction:ltr;text-align:left">computes durations from status intervals (closed period before reopen excluded)</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">full lifecycle on PostgreSQL</td><td style="direction:ltr;text-align:left">department and assignment waits are separate, never double counted</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">a status change without its status interval is rolled back</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">setting a current user without an assignment is rolled back</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">AT_EXTERNAL without an external transfer is rolled back</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">NEW can never be committed</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">a second open visit or overlapping status intervals are rejected</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">status intervals with a gap or starting before creation are rolled back</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">event time cannot go backwards</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">assignment to a user of another department, or a disabled user, is rejected</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">reasons are required for reject, cancel, reopen and notes</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">cross-table invariants (deferred, checked at COMMIT)</td><td style="direction:ltr;text-align:left">a failed action leaves nothing behind (rollback)</td><td><span class="badge ok">ناجح</span></td></tr>
+</table>
+<h3><code>test/database/schema.db-spec.ts</code></h3><table><tr><th>المجموعة</th><th>الاختبار</th><th>النتيجة</th></tr>
+<tr><td class="muted">migrations</td><td style="direction:ltr;text-align:left">apply cleanly on an empty PostgreSQL database</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">migrations</td><td style="direction:ltr;text-align:left">seed the five system roles and the permission catalogue</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">single-row constraints</td><td style="direction:ltr;text-align:left">rejects a duplicate national id</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">single-row constraints</td><td style="direction:ltr;text-align:left">rejects a malformed national id, phone and WhatsApp number</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">single-row constraints</td><td style="direction:ltr;text-align:left">rejects an unknown role (FK to roles)</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">single-row constraints</td><td style="direction:ltr;text-align:left">rejects a transaction type without a target or initial department</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">role and organization guards</td><td style="direction:ltr;text-align:left">a department-anchored role requires a department</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">role and organization guards</td><td style="direction:ltr;text-align:left">a directorate manager requires a directorate</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">role and organization guards</td><td style="direction:ltr;text-align:left">an inactive role cannot be given to new users</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">role and organization guards</td><td style="direction:ltr;text-align:left">a department head must be a member of that department</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">role and organization guards</td><td style="direction:ltr;text-align:left">at most one head per department, and one person heads one department</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">role and organization guards</td><td style="direction:ltr;text-align:left">a department head cannot be disabled before another head is appointed</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">role and organization guards</td><td style="direction:ltr;text-align:left">the last active administrator cannot be disabled or demoted</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">role and organization guards</td><td style="direction:ltr;text-align:left">only one single-window department</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">holders of open work are protected</td><td style="direction:ltr;text-align:left">a user with an open assignment cannot be disabled or moved</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">holders of open work are protected</td><td style="direction:ltr;text-align:left">a department with open transactions cannot be deactivated</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">holders of open work are protected</td><td style="direction:ltr;text-align:left">the type routes the new transaction to its initial department head (no user yet)</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">append-only history and runtime privileges</td><td style="direction:ltr;text-align:left">the runtime role has no UPDATE / DELETE / TRUNCATE on history</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">append-only history and runtime privileges</td><td style="direction:ltr;text-align:left">even the schema owner is stopped by the append-only trigger</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">append-only history and runtime privileges</td><td style="direction:ltr;text-align:left">the runtime role cannot disable triggers (not the table owner)</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">append-only history and runtime privileges</td><td style="direction:ltr;text-align:left">the runtime role cannot delete core records</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">append-only history and runtime privileges</td><td style="direction:ltr;text-align:left">the runtime role can delete expired sessions (Better Auth)</td><td><span class="badge ok">ناجح</span></td></tr>
+</table>
+<h3><code>src/database/projections/projection.spec.ts</code></h3><table><tr><th>المجموعة</th><th>الاختبار</th><th>النتيجة</th></tr>
+<tr><td class="muted">projectEvents</td><td style="direction:ltr;text-align:left">keeps visit_no inside a department and increments it on return (review CORE-03 example)</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">projectEvents</td><td style="direction:ltr;text-align:left">head self-receive does not erase the assignment wait</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">projectEvents</td><td style="direction:ltr;text-align:left">closing ends the visit, the assignment and opens a closed interval</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">computeDurations</td><td style="direction:ltr;text-align:left">DECISIONS 6.4 example: 76.5 h total, 48 h citizen wait, 28.5 h admin, not late by admin</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">computeDurations</td><td style="direction:ltr;text-align:left">review CORE-04 example: 8 days old, 4 days citizen wait, target 5 =&gt; late by elapsed only</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">computeDurations</td><td style="direction:ltr;text-align:left">excludes the closed period before a reopen and counts a running wait up to as_of</td><td><span class="badge ok">ناجح</span></td></tr>
+<tr><td class="muted">computeDurations</td><td style="direction:ltr;text-align:left">external time is reported separately and not added to admin time</td><td><span class="badge ok">ناجح</span></td></tr>
+</table></section>
+<section id="limits"><h2>12. الحدود والمخاطر المعروفة</h2><p>ما لا تضمنه قاعدة البيانات وحدها، ومن المسؤول عنه:</p><table><tr><th>البند</th><th>الوضع</th></tr>
+<tr><td><b>مقارنة العداد اليومي بالحد</b></td><td>قاعدة البيانات توفر عداداً ذرياً، أما المقارنة بالقيمة في settings فتتم في التطبيق. القيمة نفسها قرار معلّق (D5).</td></tr>
+<tr><td><b>صلاحية رموز المواطن عند الاستخدام</b></td><td>الانتهاء والإبطال وعداد الاستخدام أعمدة موجودة، لكن فحصها عند فتح الرابط مسؤولية الـAPI (مع Rate Limit).</td></tr>
+<tr><td><b>نطاق الصلاحيات على مستوى الصف</b></td><td>يُفرض في الـAPI بشرط يضاف لكل استعلام، وليس بـRow-Level Security. يمكن إضافة RLS لاحقاً كطبقة ثانية.</td></tr>
+<tr><td><b>آخر مدير عبر role_permissions</b></td><td>الحماية تعمل عند تعديل المستخدم. سحب صلاحية user.manage من دور ADMIN نفسه غير محمي بعد، وسيُمنع في خدمة إدارة الأدوار.</td></tr>
+<tr><td><b>تطابق الإسقاطات مع السجل</b></td><td>قاعدة البيانات تفحص تناسق الحالة الحالية عند كل COMMIT، لكن مطابقة الإسقاطات حرفياً مع إعادة البناء تتم باختبار أو بمهمة صيانة دورية، وليس عند كل إجراء.</td></tr>
+<tr><td><b>ربط WAITING_CITIZEN وDOCUMENTS_REVIEW بطلبات النواقص</b></td><td>انتظار المواطن ممكن بلا طلب نواقص رسمي، فالربط بينهما في منطق الخدمة لا في القيود.</td></tr>
+<tr><td><b>وحدات V1.2 اللاحقة</b></td><td>جداول الوثائق والتواصل والإشعارات والإعدادات منشأة ومقيدة، لكن مسار الكتابة الخاص بها لم يُختبر بعد (يُختبر مع الـEndpoints).</td></tr>
+<tr><td><b>إعداد Better Auth وقت التشغيل</b></td><td>يجب أن يطابق المخطط: defaultRole موجود في roles، والحقول الإضافية departmentId وdirectorateId، وcookieCache معطّل.</td></tr>
+<tr><td><b>كلفة الـTriggers المؤجلة</b></td><td>تعمل لكل صف معدّل في الإجراء. مناسبة لحجم المشروع، وتُقاس عند اختبار الأداء.</td></tr>
+</table></section>
+<section id="appendix"><h2>13. ملحق: إعادة الإنتاج</h2>
+<pre>psql -U postgres -f src/database/sql/roles.sql     # مرة واحدة
+npm run db:migrate                                   # بـ MIGRATION_DATABASE_URL
+
+# PowerShell
+$env:TEST_DATABASE_ADMIN_URL="postgres://postgres:PASSWORD@localhost:5432/postgres"
+npm run test:db
+npm test -- src/database</pre>
+<p class="muted">المراجع: <code>docs/database/ERD.md</code> · <code>docs/DECISIONS.md</code> · <code>src/database/schema/</code> · <code>src/database/sql/</code> · <code>drizzle/</code> · <code>test/database/</code></p></section>
+</main></div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>try { mermaid.initialize({ startOnLoad:true, theme:"neutral", er:{ useMaxWidth:true } }); } catch (e) {}</script>
+</body></html>
