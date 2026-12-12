@@ -5,6 +5,7 @@ import type { StaffSession } from '../../common/auth/principal.js';
 import { success } from '../../common/http/api-response.js';
 import { StaffAuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 
 @Controller('auth')
 export class StaffAuthController {
@@ -25,6 +26,17 @@ export class StaffAuthController {
   @Post('refresh')
   @HttpCode(200)
   refresh(@CurrentStaff() staff: StaffSession) { return success(staff,'تم التحقق من الجلسة وتجديدها عند الحاجة.'); }
+  @Header('Cache-Control','no-store')
+  @SessionOnly()
+  @Get('profile')
+  async profile(@CurrentStaff() staff: StaffSession){return success(await this.auth.profile(staff));}
+  @Header('Cache-Control','no-store')
+  @SessionOnly()
+  @Post('change-password')
+  @HttpCode(200)
+  async changePassword(@CurrentStaff() staff:StaffSession,@Body() dto:ChangePasswordDto,@Req() req:Request,@Res({passthrough:true}) res:Response){
+    return success(await this.auth.changePassword(staff,dto,req,res),'تم تغيير كلمة المرور. يرجى تسجيل الدخول مجدداً.');
+  }
   @Header('Cache-Control','no-store')
   @SessionOnly()
   @Post('logout')

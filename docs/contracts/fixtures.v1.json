@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0-draft.17",
+  "version": "1.0.0-draft.18",
   "synthetic": true,
   "asOf": "2026-12-01T09:00:00Z",
   "directorates": [
@@ -654,5 +654,16 @@
     },
     "generatedAt": "2026-12-01T09:00:00Z",
     "totalCount": 1
+  },
+  "staffProfile": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "name": "موظف تجريبي",
+    "username": "staff.example",
+    "roleName": "موظف القسم",
+    "departmentName": "قسم تجريبي",
+    "directorateName": "مديرية تجريبية"
+  },
+  "changePasswordResult": {
+    "reauthenticationRequired": true
   }
 }

@@ -45,6 +45,8 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  CURRENT_PASSWORD_INVALID: {status:422,message:'كلمة المرور الحالية غير صحيحة.'},
+  PASSWORD_UNCHANGED: {status:422,message:'يجب أن تختلف كلمة المرور الجديدة عن الحالية.'},
   REPORT_FILTER_INVALID: {status:422,message:'نطاق التقرير غير صالح.'},
   AUDIT_FILTER_INVALID: {status:422,message:'نطاق البحث في سجل التدقيق غير صالح.'},
   SETTING_NOT_FOUND: {status:404,message:'الإعداد المطلوب غير معروف أو غير متاح.'},
