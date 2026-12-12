@@ -31,7 +31,7 @@ export class TransactionOptionsService{
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async types(actor:StaffPrincipal,q:PageQueryDto){
-    if(!actor.permissions.some(p=>p.code==='transaction.create'||p.code==='transaction.view'))throw new ForbiddenException();
+    if(!actor.permissions.some(p=>p.code==='transaction.create'||p.code==='transaction.view'||p.code==='report.view'))throw new ForbiddenException();
     const where=q.search?.trim()?sql`strpos(${transactionTypes.name},${q.search.trim()})>0`:undefined;
     return this.database.db.transaction(async tx=>{
       const [{total}]=await tx.select({total:count()}).from(transactionTypes).where(where);
@@ -40,7 +40,7 @@ export class TransactionOptionsService{
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async departments(actor:StaffPrincipal,q:PageQueryDto){
-    if(!actor.permissions.some(p=>p.code==='transaction.create'||p.code==='transaction.view'))throw new ForbiddenException();
+    if(!actor.permissions.some(p=>p.code==='transaction.create'||p.code==='transaction.view'||p.code==='report.view'))throw new ForbiddenException();
     const where=q.search?.trim()?sql`strpos(${departments.name},${q.search.trim()})>0`:undefined;
     return this.database.db.transaction(async tx=>{
       const [{total}]=await tx.select({total:count()}).from(departments).where(where);

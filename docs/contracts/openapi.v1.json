@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.18",
-    "description": "P07.6: self-service staff profile and atomic password change with all-session revocation."
+    "version": "1.0.0-draft.19",
+    "description": "P08.2: non-renewing passive session validation, explicit activity renewal, optional expected-user header and report selector access."
   },
   "servers": [
     {
@@ -321,14 +321,25 @@
       "get": {
         "operationId": "getSession",
         "summary": "getSession",
-        "description": "Validate live DB session, fresh role/grants, renew when updateAge reached; no cookie cache.",
+        "description": "Validate live DB session and fresh role/grants without extending expiry. No cookie cache.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "responses": {
           "200": {
             "description": "تم تنفيذ الطلب بنجاح",
@@ -433,6 +444,16 @@
               "type": "string"
             },
             "description": "Must match explicit STAFF_ORIGINS allowlist."
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -562,6 +583,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -731,7 +762,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -933,6 +975,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -1124,6 +1176,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -1388,6 +1450,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -1580,6 +1652,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -1750,7 +1832,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1952,6 +2045,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -2143,6 +2246,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -2390,6 +2503,16 @@
               "format": "uuid"
             },
             "description": "Filter by associated organizational unit, with the existing administrative permission."
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -2560,7 +2683,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2762,6 +2896,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -2953,6 +3097,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -3228,6 +3382,16 @@
               "format": "uuid"
             },
             "description": "Filter by associated organizational unit, with the existing administrative permission."
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -3398,7 +3562,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -3600,6 +3775,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -3791,6 +3976,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -4016,6 +4211,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -4185,7 +4390,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -4386,6 +4602,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -4576,6 +4802,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -4836,6 +5072,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -5006,7 +5252,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -5208,6 +5465,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -5399,6 +5666,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -5655,6 +5932,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -5825,7 +6112,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -6027,6 +6325,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -6218,6 +6526,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -6485,6 +6803,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -6674,6 +7002,16 @@
               "type": "string"
             },
             "description": "Must match explicit STAFF_ORIGINS allowlist."
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -6897,6 +7235,16 @@
               "type": "string"
             },
             "description": "Must match explicit STAFF_ORIGINS allowlist."
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -7090,6 +7438,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -7293,6 +7651,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -7620,6 +7988,16 @@
               "default": "-createdAt"
             },
             "description": "Stable sort with id tie-break"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -7789,7 +8167,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -8108,6 +8497,16 @@
               "default": "-createdAt"
             },
             "description": "Stable sort with id tie-break"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -8386,6 +8785,16 @@
               "default": "-createdAt"
             },
             "description": "Stable sort with id tie-break"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -8566,6 +8975,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -8759,6 +9178,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -8962,6 +9391,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -9165,6 +9604,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -9368,6 +9817,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -9571,6 +10030,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -9774,6 +10243,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -9977,6 +10456,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -10180,6 +10669,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -10383,6 +10882,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -10586,6 +11095,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -10789,6 +11308,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -10992,6 +11521,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -11255,6 +11794,16 @@
               ]
             },
             "description": "Exact event-type filter"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -11457,6 +12006,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -11627,6 +12186,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -11793,7 +12362,7 @@
       "post": {
         "operationId": "refreshSession",
         "summary": "refreshSession",
-        "description": "Revalidate valid session; extend at updateAge; never revive expired/revoked sessions. Trusted Origin required.",
+        "description": "Explicit foreground activity renewal: validate existing live session, expected identity and 8-hour absolute expiry before extending at updateAge. Ordinary requests never extend expiry. Trusted Origin required.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -11809,6 +12378,16 @@
               "type": "string"
             },
             "description": "Must match explicit STAFF_ORIGINS allowlist."
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -11925,6 +12504,16 @@
               "type": "string"
             },
             "description": "Must match explicit STAFF_ORIGINS allowlist."
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -12123,7 +12712,7 @@
       "get": {
         "operationId": "listTransactionTypeOptions",
         "summary": "listTransactionTypeOptions",
-        "description": "Authenticated transaction.create or transaction.view. Minimal organization catalog fields only.",
+        "description": "Authenticated transaction.create, transaction.view or report.view. Minimal organization catalog fields only; report rows remain restricted to report.view scope.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -12162,6 +12751,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -12325,7 +12924,7 @@
       "get": {
         "operationId": "listTransactionDepartmentOptions",
         "summary": "listTransactionDepartmentOptions",
-        "description": "Authenticated transaction.create or transaction.view. Minimal organization catalog fields only.",
+        "description": "Authenticated transaction.create, transaction.view or report.view. Minimal organization catalog fields only; report rows remain restricted to report.view scope.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -12364,6 +12963,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -12575,6 +13184,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -12756,6 +13375,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -12961,6 +13590,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -13189,6 +13828,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -13359,6 +14008,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -13581,6 +14240,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -13825,6 +14494,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -14028,6 +14707,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -14198,7 +14887,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -14400,6 +15100,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -14591,6 +15301,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -14816,6 +15536,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -15019,6 +15749,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -15200,6 +15940,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -15425,6 +16175,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -15595,6 +16355,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -15788,6 +16558,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -15991,6 +16771,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -16416,6 +17206,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -16629,6 +17429,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -16797,6 +17607,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -17000,6 +17820,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -17225,6 +18055,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -17395,6 +18235,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -17588,6 +18438,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -17810,6 +18670,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -18032,6 +18902,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -18486,6 +19366,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -18907,6 +19797,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -19150,6 +20050,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -19353,6 +20263,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -19578,6 +20498,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -19782,6 +20712,16 @@
               "default": 20
             },
             "description": "Page size"
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -19950,6 +20890,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -20153,6 +21103,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -20336,7 +21296,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "responses": {
           "200": {
             "description": "تم تنفيذ الطلب بنجاح",
@@ -20534,6 +21505,16 @@
                 "access_token.upload_ttl_days"
               ]
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "requestBody": {
@@ -20751,6 +21732,16 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -20921,7 +21912,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "responses": {
           "200": {
             "description": "تم تنفيذ الطلب بنجاح",
@@ -21103,7 +22105,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "responses": {
           "200": {
             "description": "تم تنفيذ الطلب بنجاح",
@@ -21294,6 +22307,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -21551,6 +22574,16 @@
               "type": "string",
               "format": "date-time"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -21720,6 +22753,16 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -21924,6 +22967,16 @@
               "format": "date"
             },
             "description": "Inclusive local date (Asia/Damascus); defaults to today. Maximum period 366 days."
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -22116,6 +23169,16 @@
               "minimum": 1,
               "maximum": 100
             }
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {
@@ -22203,7 +23266,18 @@
             "staffSession": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          }
+        ],
         "responses": {
           "200": {
             "description": "تم تنفيذ الطلب بنجاح",
@@ -22308,6 +23382,16 @@
               "type": "string"
             },
             "description": "Must match explicit STAFF_ORIGINS allowlist."
+          },
+          {
+            "name": "X-Masar-Session-User",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
           }
         ],
         "responses": {

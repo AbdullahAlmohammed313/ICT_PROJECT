@@ -75,9 +75,11 @@ export class StaffAuthService {
   }
   async authenticate(req: Request, res: Response) {
     if (!req.headers.cookie) throw new ApiException('SESSION_EXPIRED');
-    const {headers,response} = await this.auth.api.getSession({headers:this.headers(req),query:{disableCookieCache:true,disableRefresh:req.path==='/auth/logout'||req.path==='/auth/change-password'},returnHeaders:true});
+    const {headers,response} = await this.auth.api.getSession({headers:this.headers(req),query:{disableCookieCache:true,disableRefresh:true},returnHeaders:true});
     if (!response?.session || !response.user) throw new ApiException('SESSION_EXPIRED');
     const session = response.session;
+    const expectedUser=req.headers['x-masar-session-user'];
+    if(expectedUser!==undefined&&expectedUser!==response.user.id)throw new ApiException('SESSION_EXPIRED');
     if (Date.now() - new Date(session.createdAt).getTime() >= ABSOLUTE_MS) {
       await this.database.db.delete(sessions).where(eq(sessions.id,session.id));
       throw new ApiException('SESSION_EXPIRED');
@@ -90,6 +92,13 @@ export class StaffAuthService {
         throw new ApiException('SESSION_EXPIRED');
       }
       throw error;
+    }
+    if(req.method==='POST'&&req.path==='/auth/refresh'){
+      // Only renew after checking the live principal, absolute expiry and expected identity.
+      const renewed=await this.auth.api.getSession({headers:this.headers(req),query:{disableCookieCache:true,disableRefresh:false},returnHeaders:true});
+      if(!renewed.response?.session||renewed.response.user.id!==staff.id||renewed.response.session.id!==session.id)throw new ApiException('SESSION_EXPIRED');
+      this.cookies(renewed.headers,res);
+      return this.sessionView(staff,renewed.response.session);
     }
     this.cookies(headers,res);
     return this.sessionView(staff,session);
