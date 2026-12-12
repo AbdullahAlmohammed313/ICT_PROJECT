@@ -45,6 +45,12 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  DOCUMENT_STORAGE_UNAVAILABLE: {status:503,message:'التخزين الخاص للوثائق غير متاح حالياً.'},
+  DOCUMENT_SCAN_UNAVAILABLE: {status:503,message:'خدمة فحص سلامة الملفات غير متاحة. لم تُقبل الوثيقة.'},
+  DOCUMENT_SCAN_BLOCKED: {status:422,message:'لم يجتز الملف فحص السلامة. يرجى اختيار ملف آمن.'},
+  INVALID_DOCUMENT_REQUEST: {status:422,message:'اختر وثائق فعالة دون تكرار، مع وثيقة إلزامية واحدة على الأقل وموعد صالح.'},
+  UPLOAD_LINK_INVALID: {status:404,message:'رابط الاستكمال غير صالح أو منتهي أو تم إبطاله.'},
+  UPLOAD_POLICY_REQUIRED: {status:503,message:'لم تضبط مدة صلاحية رابط استكمال الوثائق بعد.'},
   TRACKING_LINK_INVALID: { status:404,message:'رابط التتبع غير صالح أو منتهي أو تم إبطاله. يرجى مراجعة النافذة الواحدة للحصول على وصل جديد.' },
   REOPEN_ORIGINAL_DEPARTMENT: { status:409,message:'يجب إعادة فتح المعاملة في قسم الإغلاق ما دام رئيسه متاحاً.' },
   NO_ACTIVE_TRACKING_TOKEN: { status:409,message:'لا يوجد رمز تتبع غير مبطل لهذه المعاملة.' },
