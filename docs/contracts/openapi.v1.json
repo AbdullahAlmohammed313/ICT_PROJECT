@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.12",
-    "description": "P07 checkpoint 2: own-only notification API, unread count and event-triggered notifications; dashboard popover/list and audit/report work pending."
+    "version": "1.0.0-draft.15",
+    "description": "P07 checkpoint 4: dashboard KPIs expose administrative and elapsed clocks, with department-arrival counts; reports and settings expansion pending."
   },
   "servers": [
     {
@@ -21465,6 +21465,553 @@
           }
         }
       }
+    },
+    "/audit-logs": {
+      "get": {
+        "operationId": "listAuditLogs",
+        "summary": "listAuditLogs",
+        "description": "Lists administrative audit events with actor/action/entity/date filters. Only audit.view users can access; detail values are redacted recursively.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "audit.view",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "actorId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "entityType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit-logs/{id}": {
+      "get": {
+        "operationId": "getAuditLog",
+        "summary": "getAuditLog",
+        "description": "Returns one audit record; before/after values recursively redact passwords, tokens, contact data, credentials and file storage metadata.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "audit.view",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AuditLogDetail"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/summary": {
+      "get": {
+        "operationId": "getDashboardSummary",
+        "summary": "getDashboardSummary",
+        "description": "Returns real dashboard indicators, distributions, latest transactions and current staff tasks. Every transaction aggregate and row is restricted by the authenticated dashboard.view scope. Date boundaries use Asia/Damascus calendar days. Lateness matches computeDurations().lateByElapsed.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "dashboard.view",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive local date (Asia/Damascus); defaults to 29 days before to/today."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive local date (Asia/Damascus); defaults to today. Maximum period 366 days."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم جلب ملخص لوحة التحكم بنجاح.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DashboardSummary"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -25431,6 +25978,424 @@
         },
         "required": [
           "updatedCount"
+        ]
+      },
+      "AuditLogSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "actorId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actorName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "entityType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entityId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ipAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "userAgent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "actorId",
+          "actorName",
+          "action",
+          "entityType",
+          "entityId",
+          "ipAddress",
+          "userAgent",
+          "createdAt"
+        ]
+      },
+      "AuditLogDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "actorId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actorName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "entityType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entityId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ipAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "userAgent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "actorId",
+          "actorName",
+          "action",
+          "entityType",
+          "entityId",
+          "ipAddress",
+          "userAgent",
+          "createdAt",
+          "before",
+          "after"
+        ]
+      },
+      "AuditLogPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditLogSummary"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "message",
+          "pagination"
+        ]
+      },
+      "DashboardCountItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "count"
+        ]
+      },
+      "DashboardTransaction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trackingNo": {
+            "type": "string"
+          },
+          "typeName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TransactionStatus"
+          },
+          "currentDepartmentName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastEventAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "trackingNo",
+          "typeName",
+          "status",
+          "currentDepartmentName",
+          "createdAt",
+          "lastEventAt"
+        ]
+      },
+      "DashboardSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "period": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              },
+              "timeZone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "timeZone"
+            ]
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "incomingToday": {
+                "type": "integer"
+              },
+              "inProgress": {
+                "type": "integer"
+              },
+              "completedToday": {
+                "type": "integer"
+              },
+              "overdue": {
+                "type": "integer",
+                "description": "Active transactions exceeding target by administrative time, excluding citizen-wait and external intervals; official D1 policy remains pending."
+              },
+              "openTransactions": {
+                "type": "integer"
+              },
+              "incomingInPeriod": {
+                "type": "integer"
+              },
+              "averageCompletionSeconds": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Average active elapsed seconds (elapsed minus prior closed intervals) for transactions completed within the selected period."
+              },
+              "overdueByElapsed": {
+                "type": "integer",
+                "description": "Active transactions exceeding target by active elapsed time (elapsed minus prior closed intervals), including citizen-wait and external intervals, for comparison."
+              },
+              "averageCompletionAdminSeconds": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Average administrative seconds excluding citizen-wait, external and prior closed intervals."
+              }
+            },
+            "required": [
+              "incomingToday",
+              "inProgress",
+              "completedToday",
+              "overdue",
+              "openTransactions",
+              "incomingInPeriod",
+              "averageCompletionSeconds",
+              "overdueByElapsed",
+              "averageCompletionAdminSeconds"
+            ]
+          },
+          "byType": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCountItem"
+            }
+          },
+          "byDepartment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCountItem",
+              "description": "Distinct transactions whose department visit arrived during the selected period."
+            }
+          },
+          "latestTransactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardTransaction"
+            }
+          },
+          "myTasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardTransaction"
+            }
+          }
+        },
+        "required": [
+          "generatedAt",
+          "period",
+          "metrics",
+          "byType",
+          "byDepartment",
+          "latestTransactions",
+          "myTasks"
         ]
       }
     }

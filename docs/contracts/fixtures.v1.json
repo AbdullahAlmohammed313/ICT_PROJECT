@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0-draft.12",
+  "version": "1.0.0-draft.15",
   "synthetic": true,
   "asOf": "2026-12-01T09:00:00Z",
   "directorates": [
@@ -575,5 +575,60 @@
       "message": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
       "requestId": "00000000-0000-4000-8000-000000000099"
     }
+  },
+  "dashboardSummary": {
+    "generatedAt": "2026-12-01T09:00:00Z",
+    "period": {
+      "from": "2026-11-02",
+      "to": "2026-12-01",
+      "timeZone": "Asia/Damascus"
+    },
+    "metrics": {
+      "incomingToday": 1,
+      "inProgress": 1,
+      "completedToday": 0,
+      "overdue": 0,
+      "openTransactions": 1,
+      "incomingInPeriod": 1,
+      "averageCompletionSeconds": null,
+      "overdueByElapsed": 0,
+      "averageCompletionAdminSeconds": null
+    },
+    "byType": [
+      {
+        "id": "00000000-0000-4000-8000-000000000030",
+        "name": "نوع تجريبي",
+        "count": 1
+      }
+    ],
+    "byDepartment": [
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "name": "قسم تجريبي",
+        "count": 1
+      }
+    ],
+    "latestTransactions": [
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "trackingNo": "HMS-2026-000001",
+        "typeName": "نوع تجريبي",
+        "status": "TRANSFERRED",
+        "currentDepartmentName": "قسم تجريبي",
+        "createdAt": "2026-12-01T09:00:00Z",
+        "lastEventAt": "2026-12-01T09:00:00Z"
+      }
+    ],
+    "myTasks": [
+      {
+        "id": "00000000-0000-4000-8000-000000000040",
+        "trackingNo": "HMS-2026-000001",
+        "typeName": "نوع تجريبي",
+        "status": "TRANSFERRED",
+        "currentDepartmentName": "قسم تجريبي",
+        "createdAt": "2026-12-01T09:00:00Z",
+        "lastEventAt": "2026-12-01T09:00:00Z"
+      }
+    ]
   }
 }

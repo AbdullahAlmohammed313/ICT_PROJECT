@@ -45,6 +45,7 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  AUDIT_FILTER_INVALID: {status:422,message:'نطاق البحث في سجل التدقيق غير صالح.'},
   SETTING_NOT_FOUND: {status:404,message:'الإعداد المطلوب غير معروف أو غير متاح.'},
   SETTING_VALUE_INVALID: {status:422,message:'قيمة الإعداد خارج الحدود المسموح بها.'},
   TRACKING_POLICY_REQUIRED: {status:503,message:'يجب ضبط مدة صلاحية رابط التتبع قبل إصدار رمز QR.'},

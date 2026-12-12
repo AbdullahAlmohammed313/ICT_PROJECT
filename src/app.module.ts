@@ -1,3 +1,5 @@
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
+import { AuditModule } from './modules/audit/audit.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { CommunicationsModule } from './modules/communications/communications.module.js';
@@ -21,7 +23,7 @@ import { StaffAuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule, CitizensModule, OrganizationModule, TransactionTypesModule, DocumentsModule, CommunicationsModule, SettingsModule, NotificationsModule, RbacModule, TransactionsModule, PublicTrackingModule, ExternalModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule, CitizensModule, OrganizationModule, TransactionTypesModule, DocumentsModule, CommunicationsModule, SettingsModule, NotificationsModule, AuditModule, DashboardModule, RbacModule, TransactionsModule, PublicTrackingModule, ExternalModule],
   providers: [
     { provide: APP_PIPE, useFactory: () => new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false }, exceptionFactory: validationException }) },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
