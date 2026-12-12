@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.3",
-    "description": "P03 contract. Health and staff authentication/account status are implemented in source; remaining endpoints planned. Runtime verification pending."
+    "version": "1.0.0-draft.4",
+    "description": "P04 partial: health, staff authentication, account status and citizen CRUD implemented in source; other operations planned. Runtime verification pending."
   },
   "servers": [
     {
@@ -522,8 +522,8 @@
       "get": {
         "operationId": "listCitizens",
         "summary": "listCitizens",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "citizen.manage",
         "security": [
           {
@@ -670,6 +670,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -713,8 +723,8 @@
       "post": {
         "operationId": "createCitizen",
         "summary": "createCitizen",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "citizen.manage",
         "security": [
           {
@@ -906,8 +916,8 @@
       "get": {
         "operationId": "getCitizen",
         "summary": "getCitizen",
-        "description": "Sensitive fields null unless citizen.view_full permits them.",
-        "x-implementation-status": "planned",
+        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "citizen.manage",
         "security": [
           {
@@ -1044,6 +1054,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -1087,8 +1107,8 @@
       "patch": {
         "operationId": "updateCitizen",
         "summary": "updateCitizen",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "citizen.manage",
         "security": [
           {
@@ -1116,7 +1136,8 @@
                 "properties": {
                   "fullName": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 200
                   },
                   "nationalId": {
                     "type": "string",
@@ -1124,12 +1145,14 @@
                   },
                   "phone": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "pattern": "^09[0-9]{8}$"
                   },
                   "whatsappPhone": {
                     "anyOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "pattern": "^09[0-9]{8}$"
                       },
                       {
                         "type": "null"
@@ -11899,7 +11922,8 @@
         "properties": {
           "fullName": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "nationalId": {
             "type": "string",
@@ -11907,12 +11931,14 @@
           },
           "phone": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "^09[0-9]{8}$"
           },
           "whatsappPhone": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^09[0-9]{8}$"
               },
               {
                 "type": "null"
@@ -13191,7 +13217,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CitizenSummary"
+              "$ref": "#/components/schemas/CitizenDetail"
             }
           },
           "message": {

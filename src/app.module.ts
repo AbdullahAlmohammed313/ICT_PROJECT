@@ -5,12 +5,13 @@ import { validateEnvironment } from './config/env.js';
 import { HttpExceptionFilter } from './common/errors/http-exception.filter.js';
 import { validationException } from './common/errors/validation-exception.js';
 import { DatabaseModule } from './database/database.module.js';
+import { CitizensModule } from './modules/citizens/citizens.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { StaffAuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule, CitizensModule],
   providers: [
     { provide: APP_PIPE, useFactory: () => new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false }, exceptionFactory: validationException }) },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
