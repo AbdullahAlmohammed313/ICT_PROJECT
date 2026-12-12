@@ -37,6 +37,8 @@ export class TransactionCreateService{
       const policy=await tx.select().from(settings).where(inArray(settings.key,['daily_limit.per_owner','daily_limit.per_submitter','access_token.tracking_ttl_days']));
       const setting=(key:string)=>policy.find(s=>s.key===key)?.value;
       const positive=(key:string)=>{const v=setting(key);if(typeof v!=='number'||!Number.isSafeInteger(v)||v<1||v>1000000)throw new ApiException('DAILY_POLICY_REQUIRED');return v;};
+      const ttl=setting('access_token.tracking_ttl_days');
+      if(typeof ttl!=='number'||!Number.isSafeInteger(ttl)||ttl<1||ttl>3650)throw new ApiException('TRACKING_POLICY_REQUIRED');
       const ownerLimit=positive('daily_limit.per_owner');
       const submitterLimit=dto.submitterCitizenId?positive('daily_limit.per_submitter'):null;
       const time=await tx.execute<{at:Date;year:number;day:string}>(sql`select t as at, extract(year from t at time zone 'Asia/Damascus')::int as year, (t at time zone 'Asia/Damascus')::date::text as day from (select date_trunc('milliseconds',clock_timestamp()) t) c`);
@@ -45,6 +47,10 @@ export class TransactionCreateService{
       let exceeded=false;
       for(const c of counters){
         const [row]=await tx.insert(dailyTransactionCounters).values({citizenId:c.citizenId,localDate:day,role:c.role,count:1}).onConflictDoUpdate({target:[dailyTransactionCounters.citizenId,dailyTransactionCounters.localDate,dailyTransactionCounters.role],set:{count:sql`${dailyTransactionCounters.count}+1`}}).returning({count:dailyTransactionCounters.count});
+        // Fail closed on counter drift instead of silently permitting extra registrations.
+        const person=c.role==='OWNER'?transactions.citizenId:transactions.submitterCitizenId;
+        const {rows:[{actual}]}=await tx.execute<{actual:number}>(sql`select count(*)::integer as actual from transactions where ${person}=${c.citizenId}::uuid and ${transactions.createdAt}>=(${day}::date::timestamp at time zone 'Asia/Damascus') and ${transactions.createdAt}<((${day}::date+1)::timestamp at time zone 'Asia/Damascus')`);
+        if(row.count!==actual+1)throw new ApiException('DAILY_COUNTER_INCONSISTENT');
         if(row.count>c.limit)exceeded=true;
       }
       const reason=dto.limitOverrideReason?.trim()||null;
@@ -62,8 +68,7 @@ export class TransactionCreateService{
       const [visit]=await tx.insert(departmentVisits).values({transactionId:row.id,departmentId:type.department,arrivedAt:at,arrivalEventId:transferred.id}).returning({id:departmentVisits.id});
       if(dto.initialAssigneeId)await tx.insert(assignments).values({transactionId:row.id,visitId:visit.id,userId:dto.initialAssigneeId,assignedAt:at,assignEventId:transferred.id});
       if(reason)await tx.insert(transactionEvents).values({...common,type:'LIMIT_OVERRIDDEN',note:reason});
-      const raw=randomBytes(32),ttl=setting('access_token.tracking_ttl_days');
-      if(typeof ttl!=='number'||!Number.isSafeInteger(ttl)||ttl<1||ttl>3650)throw new ApiException('TRACKING_POLICY_REQUIRED');
+      const raw=randomBytes(32);
       const expiresAt=new Date(at.getTime()+ttl*86400000);
       await tx.insert(citizenAccessTokens).values({purpose:'TRACKING',transactionId:row.id,citizenId:dto.citizenId,tokenHash:createHash('sha256').update(raw).digest(),issuedBy:actor.id,issuedAt:at,expiresAt});
       await tx.insert(transactionEvents).values({...common,type:'ACCESS_TOKEN_ISSUED'});

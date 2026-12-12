@@ -5,12 +5,12 @@ import { DatabaseService } from '../../database/database.service.js';
 import { transactionReadScope,scopeFor,canViewCitizenPrivate } from '../../common/auth/scope.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import { paginated } from '../../common/http/api-response.js';
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
+import { reportVisitScope } from '../transactions/transaction-report-scope.js';
 import { transactionTimeExpressions } from '../transactions/transaction-time-sql.js';
 import type { ReportQueryDto } from './dto/report-query.dto.js';
 
 const tz='Asia/Damascus';
-const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'});
-function localDate(d:Date){const p=Object.fromEntries(formatter.formatToParts(d).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;}
 function shift(d:string,n:number){const v=new Date(d+'T00:00:00Z');v.setUTCDate(v.getUTCDate()+n);return v.toISOString().slice(0,10);}
 function valid(d:string){const v=new Date(d+'T00:00:00Z');return Number.isFinite(v.getTime())&&v.toISOString().slice(0,10)===d;}
 const closed=sql`('COMPLETED','REJECTED','CANCELLED')`;
@@ -21,14 +21,16 @@ type ReportRow=Record<string,unknown> & {key:string;label:string};
 export class ReportsService {
   constructor(private readonly db:DatabaseService){}
   async list(actor:StaffPrincipal,q:ReportQueryDto){
-    const permission=scopeFor(actor,'report.view');
+    if(q.kind!=='overdue'&&(q.overdueClock!==undefined||q.overdueState!==undefined))throw new ApiException('REPORT_FILTER_INVALID');
     if(q.entityId&&!['employees','departments','directorates','employee-detail','department-detail'].includes(q.kind))throw new ApiException('REPORT_FILTER_INVALID');
     if((q.transactionId||q.trackingNo)&&q.kind!=='movement')throw new ApiException('REPORT_FILTER_INVALID');
     if(['employee-detail','department-detail'].includes(q.kind)&&!q.entityId)throw new ApiException('REPORT_FILTER_INVALID');
     if(q.kind==='movement'&&!q.transactionId&&!q.trackingNo?.trim())throw new ApiException('REPORT_FILTER_INVALID');
     return this.db.db.transaction(async tx=>{
-      const {rows:[{asOf}]}=await tx.execute<{asOf:Date}>(sql`select clock_timestamp() as "asOf"`);
-      const today=localDate(asOf),to=q.to??today;
+      actor=await loadTransactionActor(tx,actor);
+      const permission=scopeFor(actor,'report.view');
+      const {rows:[{asOf,today}]}=await tx.execute<{asOf:Date;today:string}>(sql`select t as "asOf",(t at time zone 'Asia/Damascus')::date::text as today from (select clock_timestamp() t) snapshot_clock`);
+      const to=q.to??today;
       if(!valid(to))throw new ApiException('REPORT_FILTER_INVALID');
       const from=q.from??shift(to,-29);
       if(!valid(from)||from>to||to>today||(Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000>365)throw new ApiException('REPORT_FILTER_INVALID');
@@ -44,7 +46,7 @@ export class ReportsService {
         ${q.transactionId?sql`and transactions.id=${q.transactionId}::uuid`:sql``}
         ${q.trackingNo?.trim()?sql`and lower(transactions.tracking_no)=lower(${q.trackingNo.trim()})`:sql``}
       )`;
-      const visitScope=permission==='ALL'?sql`true`:permission==='DEPARTMENT'?sql`v.department_id=${actor.departmentId}::uuid`:permission==='DIRECTORATE'?sql`exists(select 1 from departments ds where ds.id=v.department_id and ds.directorate_id=${actor.directorateId}::uuid)`:sql`exists(select 1 from assignments own_a where own_a.visit_id=v.id and own_a.user_id=${actor.id}::uuid)`;
+      const visitScope=reportVisitScope(actor,'report.view',sql`v.id`,sql`v.department_id`);
       const visitFilter=sql`${visitScope} ${q.departmentId?sql`and v.department_id=${q.departmentId}::uuid`:sql``}`;
       const ownAssignment=permission==='OWN'?sql`and a.user_id=${actor.id}::uuid`:sql``;
       const base=sql`from visible t join transaction_types tt on tt.id=t.type_id`;
@@ -54,8 +56,12 @@ export class ReportsService {
           query=sql`select ((t.created_at at time zone 'Asia/Damascus')::date::text||':'||tt.id::text) as "key",(t.created_at at time zone 'Asia/Damascus')::date::text as label,tt.name as secondary,${num} as count ${base} where ${period(sql`t.created_at`)} group by 1,2,3`;order=sql`label desc,secondary asc,"key" asc`;break;
         case 'completed':
           query=sql`select (t.closed_at at time zone 'Asia/Damascus')::date::text as "key",(t.closed_at at time zone 'Asia/Damascus')::date::text as label,${num} as count,avg(t.report_elapsed)::double precision as "averageSeconds",avg(t.report_admin)::double precision as "averageAdminSeconds" from visible t where t.status='COMPLETED' and ${period(sql`t.closed_at`)} group by 1,2`;order=sql`label desc`;break;
-        case 'overdue':
-          query=sql`select t.id::text as "key",t.tracking_no as label,tt.name as secondary,t.status::text as status,t.id::text as "transactionId",t.report_elapsed as "elapsedSeconds",t.report_admin as "adminSeconds",(t.target_days*86400::double precision) as "targetSeconds" ${base} where t.status not in ${closed} and ${period(sql`t.created_at`)} and t.report_elapsed>t.target_days*86400::double precision`;order=sql`("elapsedSeconds"-"targetSeconds") desc,"key" asc`;break;
+        case 'overdue': {
+          const completed=q.overdueState==='completed';
+          const clock=q.overdueClock==='admin'?sql`t.report_admin`:sql`t.report_elapsed`;
+          const cohort=completed?sql`t.status='COMPLETED' and ${period(sql`t.closed_at`)}`:sql`t.status not in ${closed} and ${period(sql`t.created_at`)}`;
+          query=sql`select t.id::text as "key",t.tracking_no as label,tt.name as secondary,t.status::text as status,t.id::text as "transactionId",t.report_elapsed as "elapsedSeconds",t.report_admin as "adminSeconds",(t.target_days*86400::double precision) as "targetSeconds" ${base} where ${cohort} and ${clock}>t.target_days*86400::double precision`;order=q.overdueClock==='admin'?sql`("adminSeconds"-"targetSeconds") desc,"key" asc`:sql`("elapsedSeconds"-"targetSeconds") desc,"key" asc`;break;
+        }
         case 'types':
           query=sql`select tt.id::text as "key",tt.name as label,${num} as count ${base} where ${period(sql`t.created_at`)} group by tt.id,tt.name`;break;
         case 'employees':
@@ -72,8 +78,10 @@ export class ReportsService {
         case 'citizens':
         case 'daily-citizens': {
           const day=sql`(t.created_at at time zone 'Asia/Damascus')::date::text`,daily=q.kind==='daily-citizens';
-          const name=canViewCitizenPrivate(actor)?sql`c.full_name`:sql`'مواطن — '||left(c.id::text,8)`;
-          query=sql`select ${daily?sql`(c.id::text||':'||${day})`:sql`c.id::text`} as "key",${name} as label,${daily?sql`${day} as secondary,`:sql``}${num} as count from visible t join citizens c on c.id=t.citizen_id where ${period(sql`t.created_at`)} group by 1,2${daily?sql`,3`:sql``}`;break;
+          const privateView=canViewCitizenPrivate(actor);
+          const citizenKey=privateView?sql`c.id::text`:sql`md5(c.id::text||':'||${actor.id}::text)`;
+          const name=privateView?sql`c.full_name`:sql`'مواطن — '||left(${citizenKey},12)`;
+          query=sql`select ${daily?sql`(${citizenKey}||':'||${day})`:citizenKey} as "key",${name} as label,${daily?sql`${day} as secondary,`:sql``}${num} as count from visible t join citizens c on c.id=t.citizen_id where ${period(sql`t.created_at`)} group by 1,2${daily?sql`,3`:sql``}`;break;
         }
         case 'timing':
           query=sql`select si.status::text as "key",si.status::text as label,${num} as count,avg(${seconds(sql`least(coalesce(si.ended_at,${now}),${end})`,sql`greatest(si.started_at,${start})`)})::double precision as "averageSeconds" from status_intervals si join visible t on t.id=si.transaction_id where si.status not in ${closed} and si.started_at<${end} and coalesce(si.ended_at,${now})>${start} group by si.status`;order=sql`"averageSeconds" desc,"key" asc`;break;
@@ -82,13 +90,14 @@ export class ReportsService {
         case 'missing':
           query=sql`select r.id::text as "key",t.tracking_no as label,r.status::text as status,t.id::text as "transactionId",(count(rd.id) filter(where rd.is_mandatory and rd.status<>'ACCEPTED'))::double precision as count from document_requests r join visible t on t.id=r.transaction_id left join requested_documents rd on rd.request_id=r.id where r.status not in ('COMPLETED','CANCELLED') and ${period(sql`r.requested_at`)} group by r.id,t.id,t.tracking_no,r.status`;break;
         case 'movement':
-          query=sql`select e.id::text as "key",e.type::text as label,t.tracking_no as secondary,t.id::text as "transactionId",e.to_status::text as status,e.occurred_at as "occurredAt",fd.name as "fromName",td.name as "toName",(select floor(extract(epoch from (ne.occurred_at-e.occurred_at)))::double precision from transaction_events ne where ne.transaction_id=e.transaction_id and ne.id>e.id and ne.type in ('CREATED','TRANSFERRED','REDIRECTED','ASSIGNED','RECEIVED','REOPENED','STATUS_CHANGED','SENT_EXTERNAL','RETURNED_EXTERNAL') order by ne.id limit 1) as "elapsedSeconds" from transaction_events e join visible t on t.id=e.transaction_id left join departments fd on fd.id=e.from_department_id left join departments td on td.id=e.to_department_id where ${period(sql`e.occurred_at`)} and e.type in ('CREATED','TRANSFERRED','REDIRECTED','ASSIGNED','RECEIVED','REOPENED','STATUS_CHANGED','SENT_EXTERNAL','RETURNED_EXTERNAL')`;order=sql`"occurredAt" asc,"key"::bigint asc`;break;
+          query=sql`select e.id::text as "key",e.type::text as label,t.tracking_no as secondary,t.id::text as "transactionId",e.to_status::text as status,e.occurred_at as "occurredAt",fd.name as "fromName",td.name as "toName",(select greatest(0,floor(extract(epoch from (ne.occurred_at-e.occurred_at))))::double precision from transaction_events ne where ne.transaction_id=e.transaction_id and ne.id>e.id and ne.type in ('CREATED','TRANSFERRED','REDIRECTED','ASSIGNED','RECEIVED','REOPENED','STATUS_CHANGED','SENT_EXTERNAL','RETURNED_EXTERNAL','DOCUMENTS_REQUESTED','DOCUMENT_UPLOADED','DOCUMENT_REVIEWED') order by ne.id limit 1) as "elapsedSeconds" from transaction_events e join visible t on t.id=e.transaction_id left join departments fd on fd.id=e.from_department_id left join departments td on td.id=e.to_department_id where ${period(sql`e.occurred_at`)} and e.type in ('CREATED','TRANSFERRED','REDIRECTED','ASSIGNED','RECEIVED','REOPENED','STATUS_CHANGED','SENT_EXTERNAL','RETURNED_EXTERNAL','DOCUMENTS_REQUESTED','DOCUMENT_UPLOADED','DOCUMENT_REVIEWED')`;order=sql`"occurredAt" asc,"key"::bigint asc`;break;
         default:throw new ApiException('REPORT_FILTER_INVALID');
       }
       const {rows:[{total}]}=await tx.execute<{total:number}>(sql`${cte} select count(*)::double precision as total from (${query}) report_rows`);
-      const {rows}=await tx.execute<ReportRow>(sql`${cte} select * from (${query}) report_rows order by ${order} limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`);
+      const page=Math.min(q.page,Math.max(1,Math.ceil(total/q.pageSize)));
+      const {rows}=await tx.execute<ReportRow>(sql`${cte} select * from (${query}) report_rows order by ${order} limit ${q.pageSize} offset ${(page-1)*q.pageSize}`);
       const totalCount=['incoming','completed','types','citizens','daily-citizens'].includes(q.kind)?(await tx.execute<{totalCount:number}>(sql`${cte} select coalesce(sum("count"),0)::double precision as "totalCount" from (${query}) report_rows`)).rows[0].totalCount:null;
-      return {...paginated(rows,q.page,q.pageSize,total),totalCount,period:{from,to,timeZone:tz},generatedAt:asOf};
+      return {...paginated(rows,page,q.pageSize,total),totalCount,period:{from,to,timeZone:tz},generatedAt:asOf};
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
 }

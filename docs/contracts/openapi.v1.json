@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.21",
-    "description": "P08.4: hardened document capacity, integrity, capability scoping and current authorization."
+    "version": "1.0.0-draft.22",
+    "description": "P08.5: shared whole-second clocks, report scope, overdue cohorts, and consistent daily limits."
   },
   "servers": [
     {
@@ -8159,7 +8159,7 @@
       "post": {
         "operationId": "createTransaction",
         "summary": "createTransaction",
-        "description": "transaction.create ALL and access_token.issue ALL; active single-window source, active destination; configured daily limits required, transactional counters and events, one-time receipt token. Public tracking endpoint remains P06.",
+        "description": "transaction.create ALL and access_token.issue ALL; active single-window source, active destination; configured daily limits required, transactional counters and events, one-time receipt token. Public tracking endpoint remains P06. Daily counters must match the registration ledger for that person, role and Damascus day; drift returns 409 and rolls back all writes. No automatic repair.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.create",
         "security": [
@@ -21303,7 +21303,7 @@
       "get": {
         "operationId": "listSettings",
         "summary": "listSettings",
-        "description": "Lists only code-allowlisted operational settings; secrets and arbitrary keys are never returned.",
+        "description": "Lists only code-allowlisted operational settings; secrets and arbitrary keys are never returned. Requires current settings.manage ALL; updates serialized with registration and token issuance.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -21497,7 +21497,7 @@
       "patch": {
         "operationId": "updateSetting",
         "summary": "updateSetting",
-        "description": "Updates one allowlisted setting after per-key bounds validation; before/after values are audited.",
+        "description": "Updates one allowlisted setting after per-key bounds validation; before/after values are audited. Requires current settings.manage ALL; updates serialized with registration and token issuance.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "settings.manage",
         "security": [
@@ -22953,7 +22953,7 @@
       "get": {
         "operationId": "getDashboardSummary",
         "summary": "getDashboardSummary",
-        "description": "Returns real dashboard indicators, distributions, latest transactions and current staff tasks. Every transaction aggregate and row is restricted by the authenticated dashboard.view scope. Date boundaries use Asia/Damascus calendar days. Lateness matches computeDurations().lateByElapsed.",
+        "description": "Returns real dashboard indicators, distributions, latest transactions and current staff tasks. Every transaction aggregate and row is restricted by the authenticated dashboard.view scope. Date boundaries use Asia/Damascus calendar days. Lateness matches computeDurations().lateByElapsed. Current grants are loaded in the same read snapshot. Department distribution is restricted to the dashboard permission scope of the actual department visit. Time calculations use whole seconds, floored per interval.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "dashboard.view",
         "security": [
@@ -23084,7 +23084,7 @@
       "get": {
         "operationId": "listReports",
         "summary": "listReports",
-        "description": "Read-only scoped report rows; date range uses inclusive Damascus dates, default last 30 days, max 366. Department filter means transaction visited that department; employee/department performance additionally filters historical visit attribution. Overdue is current open state by active elapsed clock with both clocks shown. entityId required for employee-detail and department-detail; movement requires transactionId or exact trackingNo. totalCount only for additive count reports. Employee report separates received, ended and open assignment rows from distinct transactions and final completions.",
+        "description": "Scoped, paginated report rows from one consistent read snapshot with current actor grants; inclusive Damascus dates (default 30 days, max 366). Department filter means transaction visited the selected department; performance additionally restricts visit attribution. Overdue supports both clocks and open/completed cohorts. Citizen identifiers and names are masked without citizen.view_full ALL (actor-specific pseudonym, not an anonymization guarantee). Movement requires exact tracking number or transaction ID and includes document events. Out-of-range pages are clamped to the last page (or 1 if empty). totalCount only for additive counts.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "report.view",
         "security": [
@@ -23193,6 +23193,34 @@
               "format": "uuid"
             },
             "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          },
+          {
+            "name": "overdueClock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "elapsed",
+                "admin"
+              ],
+              "default": "elapsed"
+            },
+            "description": "Only for kind=overdue: choose the active elapsed or administrative clock. Both durations are returned; this does not select the official policy."
+          },
+          {
+            "name": "overdueState",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "completed"
+              ],
+              "default": "open"
+            },
+            "description": "Only for kind=overdue: open transactions registered in the period, or currently completed transactions whose latest closure falls within the period."
           }
         ],
         "responses": {

@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { DatabaseService } from '../../database/database.service.js';
 import { auditLogs,settings,users } from '../../database/schema/index.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
+import { lockAdmin,requireAll } from '../../common/auth/admin-transaction.js';
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { databaseConflict } from '../../common/errors/database-conflict.js';
 import type { UpdateSettingDto } from './dto/update-setting.dto.js';
@@ -19,8 +21,9 @@ const validate=(key:SettingKey,value:unknown)=>{const d=definition(key)!;return 
 @Injectable()
 export class SettingsService{
   constructor(private readonly db:DatabaseService){}
-  async list(){
+  async list(actor:StaffPrincipal){
     return this.db.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'settings.manage');
       const rows=await tx.select({key:settings.key,value:settings.value,updatedAt:settings.updatedAt,updatedByName:users.name}).from(settings).leftJoin(users,eq(settings.updatedBy,users.id));
       const byKey=new Map<string,(typeof rows)[number]>(rows.map(r=>[r.key,r] as const));
       return {settings:definitions.map(d=>{const r=byKey.get(d.key);const valid=r?validate(d.key,r.value):null;return {...d,value:valid?.success?valid.data:null,configured:!!valid?.success,updatedAt:r?.updatedAt??null,updatedByName:r?.updatedByName??null}})};
@@ -32,11 +35,13 @@ export class SettingsService{
     const parsed=validate(d.key,dto.value);
     if(!parsed.success)throw new ApiException('SETTING_VALUE_INVALID');
     try{return await this.db.db.transaction(async tx=>{
-      await tx.execute(sql`select pg_advisory_xact_lock(873202603,hashtext(${key}))`);
+      await lockAdmin(tx,actor,'settings.manage');
+      const live=await loadTransactionActor(tx,actor);
+      requireAll(live,'settings.manage');
       const [before]=await tx.select({value:settings.value}).from(settings).where(eq(settings.key,key)).for('update');
       const [saved]=await tx.insert(settings).values({key,value:parsed.data,description:d.description,updatedBy:actor.id,updatedAt:sql`clock_timestamp()`}).onConflictDoUpdate({target:settings.key,set:{value:parsed.data,description:d.description,updatedBy:actor.id,updatedAt:sql`clock_timestamp()`}}).returning({key:settings.key,value:settings.value,updatedAt:settings.updatedAt});
       await tx.insert(auditLogs).values({actorId:actor.id,action:'setting.update',entityType:'setting',entityId:key,before:before?{value:before.value}:null,after:{value:parsed.data}});
-      return {...d,value:saved.value as number,configured:true,updatedAt:saved.updatedAt,updatedByName:actor.name};
+      return {...d,value:saved.value as number,configured:true,updatedAt:saved.updatedAt,updatedByName:live.name};
     });}catch(e){databaseConflict(e)}
   }
 }

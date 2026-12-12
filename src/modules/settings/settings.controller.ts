@@ -9,7 +9,7 @@ import { SettingsService } from './settings.service.js';
 export class SettingsController{
   constructor(private readonly settings:SettingsService){}
   @Get() @Header('Cache-Control','no-store, private')
-  async list(){return success(await this.settings.list())}
+  async list(@CurrentStaff() a:StaffPrincipal){return success(await this.settings.list(a))}
   @Patch(':key') @Header('Cache-Control','no-store, private')
   async update(@CurrentStaff() a:StaffPrincipal,@Param('key') key:string,@Body() dto:UpdateSettingDto){return success(await this.settings.update(a,key,dto),'تم حفظ الإعداد.')}
 }

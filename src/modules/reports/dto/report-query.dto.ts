@@ -6,6 +6,8 @@ export class ReportQueryDto {
   @IsIn(REPORT_KINDS) kind!:ReportKind;
   @IsOptional() @IsDateString({strict:true}) @Matches(/^\d{4}-\d{2}-\d{2}$/) from?:string;
   @IsOptional() @IsDateString({strict:true}) @Matches(/^\d{4}-\d{2}-\d{2}$/) to?:string;
+  @IsOptional() @IsIn(['elapsed','admin']) overdueClock?:'elapsed'|'admin';
+  @IsOptional() @IsIn(['open','completed']) overdueState?:'open'|'completed';
   @IsOptional() @IsUUID() typeId?:string;
   @IsOptional() @IsUUID() departmentId?:string;
   @IsOptional() @IsUUID() entityId?:string;
