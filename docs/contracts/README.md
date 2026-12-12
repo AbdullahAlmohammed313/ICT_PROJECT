@@ -1,6 +1,6 @@
 # P04 partial contract — 1.0.0-draft.5
 
-Canonical source: openapi.v1.json. SHA-256: 2eb028e2dd375e45f5437fce5a61a90b9a2df11e608caf13f732bbb6ad18e397
+Canonical source: openapi.v1.json. SHA-256: 01c8aaf618aa36e87900d09670f255655ca499327dae9fc0fa47b7e5154d257c
 Baseline backend commit: 11686903123c4fb99814f92f69ea8fbe557d714b
 Health, auth facade, account status and citizen CRUD operations implemented in source; no runtime verification. Other operations remain proposed, not deployed. P04/P05 freeze resource permissions and command policy before implementation. Do not build from raw DB rows. Use server-generated UUIDs, UTC timestamps, decimal string event/assignment IDs, one-based pagination, 404 for out-of-scope records, 409 for stale expectedLastEventAt. No sensitive fields in general lists. No charts. No fixture data in production. The RBAC matrix is extracted from actual seed SQL, not hardcoded authorization; P03 reads database grants. ERD v0.2 and SQL invariants take precedence: ten statuses, five system roles, department head/directorate manager reopen grants differ from older brief (owner policy decision pending); do not change seeds here. Fixtures are synthetic DTO examples only; insert through guarded test seed in P04/P05 with real business invariants, never directly into production DB.
 
@@ -15,3 +15,7 @@ Role and permission catalogue in source; conservative ADMIN-only role mutation w
 Citizen transaction history uses scoped query/count, no fake metrics.
 
 P05 draft.6: registration, list/inbox/mine/detail, minimal option lists. Explicit daily limit setting required. Receipt token returned once; never persisted by frontend.
+
+Draft.7: transaction commands, available actions, assignee options, movement history, assignment and time summary. No runtime verification.
+
+Receipt reissue/revoke, exact event type filter and paginated visits added.

@@ -1,8 +1,9 @@
 import { Injectable,ForbiddenException } from '@nestjs/common';
-import { and,asc,count,eq,sql } from 'drizzle-orm';
+import { and,asc,count,countDistinct,eq,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
-import { departments,directorates,transactionTypes,rolePermissions,roles,users } from '../../database/schema/index.js';
+import { departments,directorates,transactionTypes,rolePermissions,roles,users,transactions } from '../../database/schema/index.js';
 import { paginated } from '../../common/http/api-response.js';
+import { transactionReadScope } from '../../common/auth/scope.js';
 import { requireAll } from '../../common/auth/admin-transaction.js';
 import type { AssigneeQueryDto } from './dto/assignee-query.dto.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
@@ -18,6 +19,14 @@ export class TransactionOptionsService{
       const where=and(eq(users.departmentId,q.departmentId),eq(users.banned,false),eq(roles.isActive,true),sql`exists (select 1 from ${rolePermissions} where ${rolePermissions.roleCode}=${users.role} and ${rolePermissions.permissionCode}=\'transaction.receive\')`,q.search?.trim()?sql`strpos(${users.name},${q.search.trim()})>0`:undefined);
       const [{total}]=await tx.select({total:count()}).from(users).innerJoin(roles,eq(users.role,roles.code)).where(where);
       const data=await tx.select({id:users.id,name:users.name,departmentId:users.departmentId}).from(users).innerJoin(roles,eq(users.role,roles.code)).where(where).orderBy(asc(users.name),asc(users.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
+      return paginated(data,q.page,q.pageSize,total);
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
+  }
+  async currentUsers(actor:StaffPrincipal,q:PageQueryDto){
+    const where=and(transactionReadScope(actor),q.search?.trim()?sql`strpos(${users.name},${q.search.trim()})>0`:undefined);
+    return this.database.db.transaction(async tx=>{
+      const [{total}]=await tx.select({total:countDistinct(users.id)}).from(users).innerJoin(transactions,eq(transactions.currentUserId,users.id)).where(where);
+      const data=await tx.selectDistinct({id:users.id,name:users.name}).from(users).innerJoin(transactions,eq(transactions.currentUserId,users.id)).where(where).orderBy(asc(users.name),asc(users.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(data,q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }

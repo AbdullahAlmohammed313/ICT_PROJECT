@@ -45,6 +45,9 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  REOPEN_ORIGINAL_DEPARTMENT: { status:409,message:'يجب إعادة فتح المعاملة في قسم الإغلاق ما دام رئيسه متاحاً.' },
+  NO_ACTIVE_TRACKING_TOKEN: { status:409,message:'لا يوجد رمز تتبع غير مبطل لهذه المعاملة.' },
+  OPEN_DOCUMENT_REQUEST: { status:409,message:'توجد طلبات وثائق مفتوحة. يجب تسويتها قبل تنفيذ الإجراء.' },
   REGISTRATION_WINDOW_REQUIRED: { status:409,message:'يجب تسجيل المعاملة من النافذة الواحدة الفعالة.' },
   INVALID_SUBMITTER: { status:422,message:'يجب أن يكون مقدم المعاملة مختلفاً عن صاحبها.' },
   DAILY_POLICY_REQUIRED: { status:503,message:'لم تُضبط سياسة الحد اليومي للمعاملات بعد. يرجى التواصل مع مدير النظام.' },
