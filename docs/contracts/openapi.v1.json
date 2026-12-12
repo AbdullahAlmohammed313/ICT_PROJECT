@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.7",
-    "description": "P05 lifecycle commands and history in source; receipt reissue/revoke and P06 public/document/external operations pending."
+    "version": "1.0.0-draft.8",
+    "description": "P06 checkpoint 1: citizen tracking and external movement in source; uploads, review, and communications pending."
   },
   "servers": [
     {
@@ -13984,6 +13984,2394 @@
         },
         "x-permission": "transaction.view"
       }
+    },
+    "/external-entities": {
+      "get": {
+        "operationId": "listExternalEntities",
+        "summary": "listExternalEntities",
+        "description": "Catalog administration, ALL scope.",
+        "x-implementation-status": "implemented-in-source",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Scoped search"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalEntityPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        },
+        "x-permission": "external_entity.manage"
+      },
+      "post": {
+        "operationId": "createExternalEntity",
+        "summary": "createExternalEntity",
+        "description": "Catalog administration, audited.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "external_entity.manage",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalEntityInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ExternalEntity"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/external-entities/{id}": {
+      "get": {
+        "operationId": "getExternalEntity",
+        "summary": "getExternalEntity",
+        "description": "Catalog administration, ALL scope.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "external_entity.manage",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ExternalEntity"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateExternalEntity",
+        "summary": "updateExternalEntity",
+        "description": "No deactivation with an open movement; audited.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "external_entity.manage",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalEntityUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ExternalEntity"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/external-entities/options": {
+      "get": {
+        "operationId": "listExternalEntityOptions",
+        "summary": "listExternalEntityOptions",
+        "description": "Active names only, paginated.",
+        "x-implementation-status": "implemented-in-source",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Scoped search"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalEntityOptionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        },
+        "x-permission": "transaction.send_external"
+      }
+    },
+    "/external-transfers": {
+      "get": {
+        "operationId": "listExternalTransfers",
+        "summary": "listExternalTransfers",
+        "description": "History-aware transaction scope; search tracking number or entity.",
+        "x-implementation-status": "implemented-in-source",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Scoped search"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalTransferPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        },
+        "x-permission": "transaction.view"
+      }
+    },
+    "/external-transfers/{id}": {
+      "get": {
+        "operationId": "getExternalTransfer",
+        "summary": "getExternalTransfer",
+        "description": "Scoped transfer detail.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "transaction.view",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ExternalTransfer"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{id}/external-transfers": {
+      "get": {
+        "operationId": "listTransactionExternalTransfers",
+        "summary": "listTransactionExternalTransfers",
+        "description": "Scoped transfer history.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "transaction.view",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Scoped search"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalTransferPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{id}/external-actions": {
+      "get": {
+        "operationId": "listExternalActions",
+        "summary": "listExternalActions",
+        "description": "Available actions for current holder; command revalidates.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "transaction.view",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ExternalActions"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{id}/send-external": {
+      "post": {
+        "operationId": "sendTransactionExternal",
+        "summary": "sendTransactionExternal",
+        "description": "Current holder and current scope; optimistic version; atomic state, external record, event, interval and audit.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "transaction.send_external",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendExternalCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TransactionDetail"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{id}/return-external": {
+      "post": {
+        "operationId": "returnTransactionExternal",
+        "summary": "returnTransactionExternal",
+        "description": "Current holder and current scope; optimistic version; atomic state, external record, event, interval and audit.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "transaction.send_external",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnExternalCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TransactionDetail"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/tracking": {
+      "post": {
+        "operationId": "trackCitizenTransaction",
+        "summary": "trackCitizenTransaction",
+        "description": "Bearer capability in request body only, finite expiry required, revoked/expired/unknown uniform 404, no staff session; no-store; bounded history and missing-documents preview.",
+        "x-implementation-status": "implemented-in-source",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicTrackingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublicTracking"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -16269,6 +18657,549 @@
           "data",
           "message",
           "pagination"
+        ]
+      },
+      "ExternalEntity": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contactInfo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "contactInfo",
+          "isActive"
+        ]
+      },
+      "ExternalEntityInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contactInfo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "contactInfo",
+          "isActive"
+        ]
+      },
+      "ExternalEntityUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contactInfo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "ExternalEntityPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalEntity"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "message",
+          "pagination"
+        ]
+      },
+      "ExternalEntityOptionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedRef"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "message",
+          "pagination"
+        ]
+      },
+      "ExternalTransfer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trackingNo": {
+            "type": "string"
+          },
+          "externalEntityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entityName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "referenceNo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "internalOwnerName": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "returnedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "returnNote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "transactionId",
+          "trackingNo",
+          "externalEntityId",
+          "entityName",
+          "reason",
+          "referenceNo",
+          "location",
+          "internalOwnerName",
+          "sentAt",
+          "returnedAt",
+          "returnNote"
+        ]
+      },
+      "ExternalTransferPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalTransfer"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "message",
+          "pagination"
+        ]
+      },
+      "ExternalActions": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "send": {
+            "type": "boolean"
+          },
+          "return": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "send",
+          "return"
+        ]
+      },
+      "SendExternalCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedLastEventAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "externalEntityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "referenceNo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expectedLastEventAt",
+          "externalEntityId",
+          "reason"
+        ]
+      },
+      "ReturnExternalCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedLastEventAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expectedLastEventAt"
+        ]
+      },
+      "PublicTrackingInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "PublicTrackingEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "TRANSFERRED",
+              "ASSIGNED",
+              "RECEIVED",
+              "STATUS_CHANGED",
+              "NOTE_ADDED",
+              "REOPENED",
+              "REDIRECTED",
+              "DOCUMENTS_REQUESTED",
+              "DOCUMENT_UPLOADED",
+              "DOCUMENT_REVIEWED",
+              "SENT_EXTERNAL",
+              "RETURNED_EXTERNAL",
+              "COMMUNICATION_LOGGED",
+              "ACCESS_TOKEN_ISSUED",
+              "ACCESS_TOKEN_REVOKED",
+              "LIMIT_OVERRIDDEN"
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransactionStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "departmentName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "status",
+          "occurredAt",
+          "departmentName"
+        ]
+      },
+      "PublicMissingDocument": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "UPLOADED",
+              "ACCEPTED",
+              "REJECTED"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "mandatory",
+          "status"
+        ]
+      },
+      "PublicTracking": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "trackingNo": {
+            "type": "string"
+          },
+          "typeName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TransactionStatus"
+          },
+          "currentDepartmentName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastEventAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicTrackingEvent"
+            }
+          },
+          "historyTruncated": {
+            "type": "boolean"
+          },
+          "missingDocuments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMissingDocument"
+            }
+          },
+          "missingTruncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "trackingNo",
+          "typeName",
+          "status",
+          "currentDepartmentName",
+          "createdAt",
+          "lastEventAt",
+          "closedAt",
+          "history",
+          "historyTruncated",
+          "missingDocuments",
+          "missingTruncated"
         ]
       }
     }

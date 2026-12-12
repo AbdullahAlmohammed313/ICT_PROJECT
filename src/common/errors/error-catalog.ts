@@ -45,6 +45,7 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  TRACKING_LINK_INVALID: { status:404,message:'رابط التتبع غير صالح أو منتهي أو تم إبطاله. يرجى مراجعة النافذة الواحدة للحصول على وصل جديد.' },
   REOPEN_ORIGINAL_DEPARTMENT: { status:409,message:'يجب إعادة فتح المعاملة في قسم الإغلاق ما دام رئيسه متاحاً.' },
   NO_ACTIVE_TRACKING_TOKEN: { status:409,message:'لا يوجد رمز تتبع غير مبطل لهذه المعاملة.' },
   OPEN_DOCUMENT_REQUEST: { status:409,message:'توجد طلبات وثائق مفتوحة. يجب تسويتها قبل تنفيذ الإجراء.' },
