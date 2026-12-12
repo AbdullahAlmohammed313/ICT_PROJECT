@@ -2,12 +2,14 @@ import { Injectable,NotFoundException } from '@nestjs/common';
 import { and,eq,inArray,sql } from 'drizzle-orm';
 import { randomBytes,createHash } from 'node:crypto';
 import { DatabaseService } from '../../database/database.service.js';
-import { assignments,auditLogs,citizenAccessTokens,citizens,dailyTransactionCounters,departments,departmentVisits,directorates,rolePermissions,roles,settings,statusIntervals,trackingCounters,transactionEvents,transactions,transactionTypes,users } from '../../database/schema/index.js';
+import { assignments,auditLogs,citizenAccessTokens,citizens,dailyTransactionCounters,departments,departmentVisits,directorates,settings,statusIntervals,trackingCounters,transactionEvents,transactions,transactionTypes } from '../../database/schema/index.js';
 import { lockAdmin } from '../../common/auth/admin-transaction.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { databaseConflict } from '../../common/errors/database-conflict.js';
 import type { CreateTransactionDto } from './dto/create-transaction.dto.js';
+import { loadTransactionActor } from './transaction-actor.js';
+import { eligibleRecipient } from './transaction-recipient.js';
 import { detailQuery } from './transaction-read.service.js';
 import { createTransactionNotification } from '../notifications/notification-writer.js';
 
@@ -18,7 +20,8 @@ export class TransactionCreateService{
     try{return await this.database.db.transaction(async tx=>{
       // Same lock as org/RBAC mutations; no partially updated placement or permissions.
       await lockAdmin(tx,actor,'transaction.create');
-      const [staff]=await tx.select({id:users.id,dept:users.departmentId,role:users.role}).from(users).where(eq(users.id,actor.id)).limit(1);
+      const live=await loadTransactionActor(tx,actor);
+      const staff={dept:live.departmentId,role:live.roleCode};
       const source=await tx.select({id:departments.id}).from(departments).innerJoin(directorates,eq(departments.directorateId,directorates.id)).where(and(eq(departments.isSingleWindow,true),eq(departments.isActive,true),eq(directorates.isActive,true))).limit(1);
       if(!source.length||!(staff.role==='ADMIN'||staff.dept===source[0].id))throw new ApiException('REGISTRATION_WINDOW_REQUIRED');
       const sourceId=source[0].id;
@@ -30,10 +33,7 @@ export class TransactionCreateService{
       if(!type?.active||!type.deptActive||!type.dirActive)throw new ApiException('INACTIVE_DESTINATION');
       const targetUser=dto.initialAssigneeId??type.head;
       if(!targetUser)throw new ApiException('INVALID_DEPARTMENT_HEAD');
-      const [target]=await tx.select({id:users.id,role:users.role}).from(users).innerJoin(roles,eq(users.role,roles.code)).where(and(eq(users.id,targetUser),eq(users.departmentId,type.department),eq(users.banned,false),eq(roles.isActive,true))).limit(1);
-      if(!target)throw new ApiException('INACTIVE_DESTINATION');
-      const grants=await tx.select({code:rolePermissions.permissionCode,scope:rolePermissions.scope}).from(rolePermissions).where(eq(rolePermissions.roleCode,target.role));
-      if(!grants.some(g=>g.code==='transaction.receive' || (!dto.initialAssigneeId&&g.code==='transaction.assign')))throw new ApiException('INACTIVE_DESTINATION');
+      if(!await eligibleRecipient(tx,type.department,targetUser,!dto.initialAssigneeId))throw new ApiException('INACTIVE_DESTINATION');
       const policy=await tx.select().from(settings).where(inArray(settings.key,['daily_limit.per_owner','daily_limit.per_submitter','access_token.tracking_ttl_days']));
       const setting=(key:string)=>policy.find(s=>s.key===key)?.value;
       const positive=(key:string)=>{const v=setting(key);if(typeof v!=='number'||!Number.isSafeInteger(v)||v<1||v>1000000)throw new ApiException('DAILY_POLICY_REQUIRED');return v;};

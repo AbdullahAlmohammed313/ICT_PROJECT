@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.19",
-    "description": "P08.2: non-renewing passive session validation, explicit activity renewal, optional expected-user header and report selector access."
+    "version": "1.0.0-draft.20",
+    "description": "P08.3: lifecycle recipient eligibility, action-scoped assignee lookup and required redirect reason."
   },
   "servers": [
     {
@@ -9621,7 +9621,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TransferCommand"
+                "$ref": "#/components/schemas/RedirectCommand"
               }
             }
           }
@@ -13564,7 +13564,7 @@
       "get": {
         "operationId": "listLifecycleAssigneeOptions",
         "summary": "listLifecycleAssigneeOptions",
-        "description": "Up to 100 active eligible assignees; scoped to an authorized transaction action.",
+        "description": "Eligible active department recipients with transaction.view and transaction.receive. Live transaction scope and requested action destination scope apply.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.view",
         "security": [
@@ -13600,6 +13600,20 @@
               "format": "uuid"
             },
             "description": "Optional expected staff user ID (not a credential). If supplied, must equal the authenticated user; mismatches return 401 before renewal or data access. Dashboard sends this after session initialization."
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "assign",
+                "redirect",
+                "finish-and-transfer"
+              ]
+            },
+            "description": "When supplied, check only this specific routing action, including redirect directorate boundary. Without action, allow union of authorized routing actions. Maximum 100 eligible recipients."
           }
         ],
         "responses": {
@@ -28200,6 +28214,41 @@
         },
         "required": [
           "reauthenticationRequired"
+        ]
+      },
+      "RedirectCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedLastEventAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "departmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "expectedLastEventAt",
+          "departmentId",
+          "note"
         ]
       }
     }

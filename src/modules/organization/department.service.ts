@@ -1,12 +1,13 @@
 import { Injectable,NotFoundException } from '@nestjs/common';
 import { asc,count,eq,and,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
-import { departments,auditLogs,directorates, users, roles, transactionTypes, departmentVisits } from '../../database/schema/index.js';
+import { departments,auditLogs,directorates, users, transactionTypes, departmentVisits, transactions } from '../../database/schema/index.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import { requireAll,lockAdmin,type AdminTx } from '../../common/auth/admin-transaction.js';
 import { paginated } from '../../common/http/api-response.js';
 import type { DepartmentQueryDto } from './dto/department-query.dto.js';
 import { ApiException } from '../../common/errors/api-exception.js';
+import { eligibleRecipient } from '../transactions/transaction-recipient.js';
 import { databaseConflict } from '../../common/errors/database-conflict.js';
 import type { CreateDepartmentDto,UpdateDepartmentDto } from './dto/department.dto.js';
 const selection={id:departments.id,name:departments.name,directorateId:departments.directorateId,headUserId:departments.headUserId,isSingleWindow:departments.isSingleWindow,isActive:departments.isActive};
@@ -34,8 +35,10 @@ export class DepartmentService {
     if(!parent||next.isActive&&!parent.active)throw new ApiException('INACTIVE_DESTINATION');
     if(next.headUserId){
       if(!old)throw new ApiException('INVALID_DEPARTMENT_HEAD');
-      const [head]=await tx.select({id:users.id}).from(users).innerJoin(roles,eq(users.role,roles.code)).where(and(eq(users.id,next.headUserId),eq(users.departmentId,id),eq(users.banned,false),eq(roles.isActive,true))).limit(1);
-      if(!head)throw new ApiException('INVALID_DEPARTMENT_HEAD');
+      if(!await eligibleRecipient(tx,id,next.headUserId,true))throw new ApiException('INVALID_DEPARTMENT_HEAD');
+    }else if(old?.headUserId){
+      const [queue]=await tx.select({id:transactions.id}).from(transactions).where(and(eq(transactions.currentDepartmentId,id),eq(transactions.status,'TRANSFERRED'),sql`${transactions.currentUserId} is null`)).limit(1);
+      if(queue)throw new ApiException('ACTIVE_DEPENDENCIES');
     }
     if(old && old.directorateId!==next.directorateId){
       const [history]=await tx.select({id:departmentVisits.id}).from(departmentVisits).where(eq(departmentVisits.departmentId,id)).limit(1);

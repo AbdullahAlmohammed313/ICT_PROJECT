@@ -12,6 +12,11 @@ export class TransferCommandDto extends CommandDto {
   @IsUUID() departmentId!:string;
   @ValidateIf((_o,v)=>v!==undefined&&v!==null) @IsUUID() userId?:string|null;
 }
+export class RedirectCommandDto extends VersionDto {
+  @IsUUID() departmentId!:string;
+  @ValidateIf((_o,v)=>v!==undefined&&v!==null) @IsUUID() userId?:string|null;
+  @Transform(trim) @IsString() @Length(1,2000) note!:string;
+}
 export class ReasonCommandDto extends VersionDto {
   @Transform(trim) @IsString() @Length(1,2000) reason!:string;
 }

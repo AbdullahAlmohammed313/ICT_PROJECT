@@ -11,9 +11,10 @@ import { TransactionCreateService } from './transaction-create.service.js';
 import { TransactionOptionsService } from './transaction-options.service.js';
 import { TransactionLifecycleService } from './transaction-lifecycle.service.js';
 import { TransactionReceiptService } from './transaction-receipt.service.js';
+import { LifecycleAssigneeQueryDto } from './dto/lifecycle-assignee-query.dto.js';
 import { EventQueryDto } from './dto/event-query.dto.js';
 import { TransactionHistoryService } from './transaction-history.service.js';
-import { CommandDto,AssignCommandDto,TransferCommandDto,ReasonCommandDto,ReopenCommandDto,NoteCommandDto } from './dto/transaction-command.dto.js';
+import { CommandDto,AssignCommandDto,TransferCommandDto,RedirectCommandDto,ReasonCommandDto,ReopenCommandDto,NoteCommandDto } from './dto/transaction-command.dto.js';
 @Controller('transactions')
 export class TransactionsController{
   constructor(private readonly reads:TransactionReadService,private readonly writes:TransactionCreateService,private readonly options:TransactionOptionsService,private readonly lifecycle:TransactionLifecycleService,private readonly history:TransactionHistoryService,private readonly receipts:TransactionReceiptService){}
@@ -31,7 +32,7 @@ export class TransactionsController{
   @RequirePermission('transaction.assign') @Post(':id/assign') @HttpCode(200)
   async assign(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Body() dto:AssignCommandDto){return success(await this.lifecycle.run(actor,id,'assign',dto),'تم توجيه المعاملة.')}
   @RequirePermission('transaction.redirect') @Post(':id/redirect') @HttpCode(200)
-  async redirect(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Body() dto:TransferCommandDto){return success(await this.lifecycle.run(actor,id,'redirect',dto),'تمت إعادة توجيه المعاملة.')}
+  async redirect(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Body() dto:RedirectCommandDto){return success(await this.lifecycle.run(actor,id,'redirect',dto),'تمت إعادة توجيه المعاملة.')}
   @RequirePermission('transaction.transfer') @Post(':id/finish-and-transfer') @HttpCode(200)
   async finishAndTransfer(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Body() dto:TransferCommandDto){return success(await this.lifecycle.run(actor,id,'finish-and-transfer',dto),'تم إنهاء المرحلة وتحويل المعاملة.')}
   @RequirePermission('transaction.transfer') @Post(':id/return') @HttpCode(200)
@@ -51,7 +52,7 @@ export class TransactionsController{
   @RequirePermission('transaction.add_note') @Post(':id/notes') @HttpCode(200)
   async addNote(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Body() dto:NoteCommandDto){return success(await this.lifecycle.run(actor,id,'notes',dto),'تمت إضافة الملاحظة.')}
   @RequirePermission('transaction.view') @Get(':id/actions') async actions(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string){return success(await this.lifecycle.available(actor,id))}
-  @RequirePermission('transaction.view') @Get(':id/assignee-options') async assigneeOptions(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Query('departmentId',ParseUUIDPipe) departmentId:string){return success(await this.lifecycle.assignees(actor,id,departmentId))}
+  @RequirePermission('transaction.view') @Get(':id/assignee-options') async assigneeOptions(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Query() q:LifecycleAssigneeQueryDto){return success(await this.lifecycle.assignees(actor,id,q.departmentId,q.action))}
   @RequirePermission('transaction.view') @Get(':id/events') events(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Query() q:EventQueryDto){return this.history.events(actor,id,q)}
   @RequirePermission('transaction.view') @Get(':id/assignments') assignments(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Query() q:PageQueryDto){return this.history.assignmentList(actor,id,q)}
   @RequirePermission('transaction.view') @Get(':id/time-summary') async time(@CurrentStaff() actor:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string){return success(await this.history.time(actor,id))}

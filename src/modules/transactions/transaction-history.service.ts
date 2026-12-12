@@ -3,6 +3,7 @@ import { and,asc,count,desc,eq,inArray,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import { alias } from 'drizzle-orm/pg-core';
 import { assignments,departments,departmentVisits,statusIntervals,transactionEvents,transactions,users } from '../../database/schema/index.js';
+import { loadTransactionActor } from './transaction-actor.js';
 import { computeDurations } from '../../database/projections/projection.js';
 import type { AdminTx } from '../../common/auth/admin-transaction.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
@@ -16,7 +17,7 @@ const seconds=(from:Date,to:Date)=>Math.max(0,Math.floor((to.getTime()-from.getT
 export class TransactionHistoryService{
   constructor(private readonly database:DatabaseService){}
   private async visible(tx:AdminTx,actor:StaffPrincipal,id:string){
-    const [row]=await tx.select().from(transactions).where(and(eq(transactions.id,id),transactionReadScope(actor))).limit(1);
+    const [row]=await tx.select().from(transactions).where(and(eq(transactions.id,id),transactionReadScope(await loadTransactionActor(tx,actor)))).limit(1);
     if(!row)throw new NotFoundException();return row;
   }
   async events(actor:StaffPrincipal,id:string,q:EventQueryDto){

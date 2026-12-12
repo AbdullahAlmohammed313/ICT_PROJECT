@@ -1,7 +1,7 @@
 import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,eq,isNull,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
-import { assignments,auditLogs,departments,departmentVisits,directorates,documentRequests,rolePermissions,roles,statusIntervals,transactionEvents,transactions,users } from '../../database/schema/index.js';
+import { assignments,auditLogs,departments,departmentVisits,directorates,documentRequests,roles,statusIntervals,transactionEvents,transactions,users } from '../../database/schema/index.js';
 import type { TransactionStatus,TransactionEventType } from '../../database/schema/enums.js';
 import type { AdminTx } from '../../common/auth/admin-transaction.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
@@ -9,6 +9,7 @@ import { transactionReadScope } from '../../common/auth/scope.js';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { databaseConflict } from '../../common/errors/database-conflict.js';
 import { loadTransactionActor } from './transaction-actor.js';
+import { eligibleRecipient,assignedRecipientPredicate } from './transaction-recipient.js';
 import { detailQuery } from './transaction-read.service.js';
 import { createTransactionNotification } from '../notifications/notification-writer.js';
 import type { VersionDto } from './dto/transaction-command.dto.js';
@@ -58,19 +59,17 @@ export class TransactionLifecycleService{
     if(!d)throw new ApiException('INACTIVE_DESTINATION');
     const target=userId??d.head;
     if(!target)throw new ApiException('INVALID_DEPARTMENT_HEAD');
-    const [u]=await tx.select({id:users.id,role:users.role}).from(users).innerJoin(roles,eq(users.role,roles.code)).where(and(eq(users.id,target),eq(users.departmentId,departmentId),eq(users.banned,false),eq(roles.isActive,true))).limit(1);
-    if(!u)throw new ApiException('INACTIVE_DESTINATION');
-    const grants=await tx.select({code:rolePermissions.permissionCode}).from(rolePermissions).where(eq(rolePermissions.roleCode,u.role));
-    if(!grants.some(g=>g.code==='transaction.receive'||(!userId&&!headRequired&&g.code==='transaction.assign')))throw new ApiException('INACTIVE_DESTINATION');
+    if(!await eligibleRecipient(tx,departmentId,target,!userId&&!headRequired))throw new ApiException('INACTIVE_DESTINATION');
     return {...d,userId:headRequired?target:userId??null};
   }
   async available(actor:StaffPrincipal,id:string){
     return this.database.db.transaction(async tx=>{
-      const [t]=await tx.select().from(transactions).where(and(eq(transactions.id,id),transactionReadScope(actor))).limit(1);
+      const live=await loadTransactionActor(tx,actor);
+      const [t]=await tx.select().from(transactions).where(and(eq(transactions.id,id),transactionReadScope(live))).limit(1);
       if(!t)throw new NotFoundException();
       const result:Action[]=[];
       for(const action of Object.keys(actionPermissions) as Action[]){
-        try{await this.authorize(tx,actor,t,action);result.push(action)}
+        try{await this.authorize(tx,live,t,action);result.push(action)}
         catch(e){if(!(e instanceof ForbiddenException)&&!(e instanceof ApiException))throw e}
       }
       return result;
@@ -105,7 +104,7 @@ export class TransactionLifecycleService{
       const note=input.note??null;
       let patch:Partial<typeof transactions.$inferInsert>={lastEventAt:at,updatedAt:at};
       if(action==='receive'){
-        const e=await event('RECEIVED','IN_PROGRESS',note);
+        const e=await event('RECEIVED','IN_PROGRESS',note,t.currentDepartmentId,a.id);
         if(t.currentUserId)await tx.update(assignments).set({receivedAt:at,receiveEventId:e}).where(and(eq(assignments.transactionId,id),isNull(assignments.endedAt)));
         else await assign(a.id,e,true);
         await switchStatus('IN_PROGRESS',e);patch={...patch,status:'IN_PROGRESS',currentUserId:a.id};
@@ -116,7 +115,7 @@ export class TransactionLifecycleService{
         await assign(dest.userId!,e);patch={...patch,currentUserId:dest.userId};
       }else if(['redirect','finish-and-transfer','return'].includes(action)){
         let dept=input.departmentId??undefined;
-        if(action==='return'){const [window]=await tx.select({id:departments.id}).from(departments).where(and(eq(departments.isSingleWindow,true),eq(departments.isActive,true))).limit(1);dept=window?.id}
+        if(action==='return'){const [window]=await tx.select({id:departments.id}).from(departments).innerJoin(directorates,eq(departments.directorateId,directorates.id)).where(and(eq(departments.isSingleWindow,true),eq(departments.isActive,true),eq(directorates.isActive,true))).limit(1);dept=window?.id}
         if(!dept)throw new ApiException('INACTIVE_DESTINATION');
         if(action==='return'&&dept===t.currentDepartmentId)invalid();
         if(action==='redirect'&&!note?.trim())throw new ApiException('REASON_REQUIRED');
@@ -156,13 +155,16 @@ export class TransactionLifecycleService{
       return detail;
     });}catch(e){databaseConflict(e)}
   }
-  async assignees(actor:StaffPrincipal,id:string,departmentId:string){
+  async assignees(actor:StaffPrincipal,id:string,departmentId:string,requestedAction?:'assign'|'redirect'|'finish-and-transfer'){
     return this.database.db.transaction(async tx=>{
-      const [t]=await tx.select().from(transactions).where(and(eq(transactions.id,id),transactionReadScope(actor))).limit(1);
+      const live=await loadTransactionActor(tx,actor);
+      const [t]=await tx.select().from(transactions).where(and(eq(transactions.id,id),transactionReadScope(live))).limit(1);
       if(!t)throw new NotFoundException();
-      const allowed=await Promise.all((['assign','redirect','finish-and-transfer'] as Action[]).map(async action=>{try{await this.authorize(tx,actor,t,action);return action}catch(e){if(e instanceof ForbiddenException||e instanceof ApiException)return null;throw e}}));
-      if(!allowed.some(a=>a==='redirect'||a==='finish-and-transfer'||(a==='assign'&&departmentId===t.currentDepartmentId)))throw new ForbiddenException();
-      return tx.select({id:users.id,name:users.name,departmentId:users.departmentId}).from(users).innerJoin(roles,eq(users.role,roles.code)).innerJoin(departments,eq(users.departmentId,departments.id)).innerJoin(directorates,eq(departments.directorateId,directorates.id)).where(and(eq(users.departmentId,departmentId),eq(users.banned,false),eq(roles.isActive,true),eq(departments.isActive,true),eq(directorates.isActive,true),sql`exists(select 1 from ${rolePermissions} where ${rolePermissions.roleCode}=${users.role} and ${rolePermissions.permissionCode}='transaction.receive')`)).orderBy(asc(users.name),asc(users.id)).limit(100);
+      const allowed=await Promise.all((['assign','redirect','finish-and-transfer'] as Action[]).filter(a=>!requestedAction||a===requestedAction).map(async action=>{try{await this.authorize(tx,live,t,action);return action}catch(e){if(e instanceof ForbiddenException||e instanceof ApiException)return null;throw e}}));
+      const [destination]=await tx.select({directorateId:departments.directorateId}).from(departments).where(eq(departments.id,departmentId)).limit(1);
+      const redirectScope=live.permissions.find(g=>g.code===actionPermissions.redirect)?.scope;
+      if(!destination||!allowed.some(a=>a==='finish-and-transfer'||(a==='assign'&&departmentId===t.currentDepartmentId)||(a==='redirect'&&(redirectScope==='ALL'||destination.directorateId===live.directorateId))))throw new ForbiddenException();
+      return tx.select({id:users.id,name:users.name,departmentId:users.departmentId}).from(users).innerJoin(roles,eq(users.role,roles.code)).innerJoin(departments,eq(users.departmentId,departments.id)).innerJoin(directorates,eq(departments.directorateId,directorates.id)).where(and(eq(users.departmentId,departmentId),eq(users.banned,false),eq(roles.isActive,true),eq(departments.isActive,true),eq(directorates.isActive,true),assignedRecipientPredicate())).orderBy(asc(users.name),asc(users.id)).limit(100);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
 }

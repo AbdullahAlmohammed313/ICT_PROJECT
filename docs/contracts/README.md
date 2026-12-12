@@ -1,6 +1,6 @@
-# MASAR API contract — 1.0.0-draft.19
+# MASAR API contract — 1.0.0-draft.20
 
-Canonical source: openapi.v1.json. SHA-256: fa69fd75ae33920234f2bfbd150babefa27d6b7361b24d83d4b4bd36aa46de70
+Canonical source: openapi.v1.json. SHA-256: 337977be58c0b2dc658d6835ceb1c3ef9a6282cac8f61b057fe1c4ce10278ce7
 Baseline backend commit: 11686903123c4fb99814f92f69ea8fbe557d714b
 Health, auth facade, account status and citizen CRUD operations implemented in source; no runtime verification. Other operations remain proposed, not deployed. P04/P05 freeze resource permissions and command policy before implementation. Do not build from raw DB rows. Use server-generated UUIDs, UTC timestamps, decimal string event/assignment IDs, one-based pagination, 404 for out-of-scope records, 409 for stale expectedLastEventAt. No sensitive fields in general lists. No charts. No fixture data in production. The RBAC matrix is extracted from actual seed SQL, not hardcoded authorization; P03 reads database grants. ERD v0.2 and SQL invariants take precedence: ten statuses, five system roles, department head/directorate manager reopen grants differ from older brief (owner policy decision pending); do not change seeds here. Fixtures are synthetic DTO examples only; insert through guarded test seed in P04/P05 with real business invariants, never directly into production DB.
 
