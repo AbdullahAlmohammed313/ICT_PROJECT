@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.4",
-    "description": "P04 partial: health, staff authentication, account status and citizen CRUD implemented in source; other operations planned. Runtime verification pending."
+    "version": "1.0.0-draft.5",
+    "description": "P04 checkpoint master data, citizen history and staff auth in source; requirement removal needs runtime grant. Other operations planned. Runtime verification pending."
   },
   "servers": [
     {
@@ -1339,8 +1339,8 @@
       "get": {
         "operationId": "listCitizenTransactions",
         "summary": "listCitizenTransactions",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires citizen.manage ALL and scoped transaction.view. Owner transactions only, stable newest first; search tracking number or subject. Total is count within scope.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.view",
         "security": [
           {
@@ -1388,81 +1388,6 @@
               "type": "string"
             },
             "description": "Scoped search"
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/TransactionStatus"
-            },
-            "description": "Status"
-          },
-          {
-            "name": "typeId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Type"
-          },
-          {
-            "name": "departmentId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Current department"
-          },
-          {
-            "name": "userId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Current user"
-          },
-          {
-            "name": "createdFrom",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "Inclusive UTC lower bound"
-          },
-          {
-            "name": "createdTo",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "Exclusive UTC upper bound"
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "createdAt",
-                "-createdAt",
-                "trackingNo",
-                "-trackingNo"
-              ],
-              "default": "-createdAt"
-            },
-            "description": "Stable sort with id tie-break"
           }
         ],
         "responses": {
@@ -1616,8 +1541,8 @@
       "get": {
         "operationId": "listDirectorates",
         "summary": "listDirectorates",
-        "description": "Read scopes and lookup access to be enforced per P03/P04; administrative full list requires org.manage.",
-        "x-implementation-status": "planned",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "security": [
           {
             "staffSession": []
@@ -1763,6 +1688,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -1801,13 +1736,14 @@
               }
             }
           }
-        }
+        },
+        "x-permission": "org.manage"
       },
       "post": {
         "operationId": "createDirectorate",
         "summary": "createDirectorate",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
           {
@@ -1999,8 +1935,8 @@
       "get": {
         "operationId": "getDirectorate",
         "summary": "getDirectorate",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
           {
@@ -2137,6 +2073,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -2180,8 +2126,8 @@
       "patch": {
         "operationId": "updateDirectorate",
         "summary": "updateDirectorate",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
           {
@@ -2209,7 +2155,8 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 200
                   },
                   "isActive": {
                     "type": "boolean"
@@ -2394,8 +2341,8 @@
       "get": {
         "operationId": "listDepartments",
         "summary": "listDepartments",
-        "description": "Read scopes and lookup access to be enforced per P03/P04; administrative full list requires org.manage.",
-        "x-implementation-status": "planned",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "security": [
           {
             "staffSession": []
@@ -2433,6 +2380,16 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "directorateId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter by associated organizational unit, with the existing administrative permission."
           }
         ],
         "responses": {
@@ -2541,6 +2498,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -2579,13 +2546,14 @@
               }
             }
           }
-        }
+        },
+        "x-permission": "org.manage"
       },
       "post": {
         "operationId": "createDepartment",
         "summary": "createDepartment",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
           {
@@ -2777,8 +2745,8 @@
       "get": {
         "operationId": "getDepartment",
         "summary": "getDepartment",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
           {
@@ -2915,6 +2883,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -2958,8 +2936,8 @@
       "patch": {
         "operationId": "updateDepartment",
         "summary": "updateDepartment",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
           {
@@ -2987,7 +2965,8 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 200
                   },
                   "directorateId": {
                     "type": "string",
@@ -3190,8 +3169,8 @@
       "get": {
         "operationId": "listUsers",
         "summary": "listUsers",
-        "description": "Read scopes and lookup access to be enforced per P03/P04; administrative full list requires user.manage.",
-        "x-implementation-status": "planned",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "x-implementation-status": "implemented-in-source",
         "security": [
           {
             "staffSession": []
@@ -3229,6 +3208,26 @@
               "type": "string"
             },
             "description": "Scoped search"
+          },
+          {
+            "name": "departmentId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter by associated organizational unit, with the existing administrative permission."
+          },
+          {
+            "name": "directorateId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Filter by associated organizational unit, with the existing administrative permission."
           }
         ],
         "responses": {
@@ -3337,6 +3336,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -3375,13 +3384,14 @@
               }
             }
           }
-        }
+        },
+        "x-permission": "user.manage"
       },
       "post": {
         "operationId": "createUser",
         "summary": "createUser",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
           {
@@ -3573,8 +3583,8 @@
       "get": {
         "operationId": "getUser",
         "summary": "getUser",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
           {
@@ -3711,6 +3721,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -3754,8 +3774,8 @@
       "patch": {
         "operationId": "updateUser",
         "summary": "updateUser",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
           {
@@ -3957,8 +3977,8 @@
       "get": {
         "operationId": "listRoles",
         "summary": "listRoles",
-        "description": "Read scopes and lookup access to be enforced per P03/P04; administrative full list requires role.manage.",
-        "x-implementation-status": "planned",
+        "description": "role.manage ALL or user.manage ALL.",
+        "x-implementation-status": "implemented-in-source",
         "security": [
           {
             "staffSession": []
@@ -4104,6 +4124,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -4147,8 +4177,8 @@
       "post": {
         "operationId": "createRole",
         "summary": "createRole",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Only active ADMIN with role.manage ALL; grant subset and protected roles enforced.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "role.manage",
         "security": [
           {
@@ -4340,8 +4370,8 @@
       "get": {
         "operationId": "getRole",
         "summary": "getRole",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "role.manage ALL.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "role.manage",
         "security": [
           {
@@ -4477,6 +4507,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -4520,8 +4560,8 @@
       "patch": {
         "operationId": "updateRole",
         "summary": "updateRole",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Only active ADMIN with role.manage ALL; grant subset and protected roles enforced.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "role.manage",
         "security": [
           {
@@ -4757,8 +4797,8 @@
       "get": {
         "operationId": "listTransactionTypes",
         "summary": "listTransactionTypes",
-        "description": "Read scopes and lookup access to be enforced per P03/P04; administrative full list requires type.manage.",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "security": [
           {
             "staffSession": []
@@ -4904,6 +4944,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -4942,13 +4992,14 @@
               }
             }
           }
-        }
+        },
+        "x-permission": "type.manage"
       },
       "post": {
         "operationId": "createTransactionType",
         "summary": "createTransactionType",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
           {
@@ -5140,8 +5191,8 @@
       "get": {
         "operationId": "getTransactionType",
         "summary": "getTransactionType",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
           {
@@ -5278,6 +5329,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -5321,8 +5382,8 @@
       "patch": {
         "operationId": "updateTransactionType",
         "summary": "updateTransactionType",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
           {
@@ -5350,7 +5411,8 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 200
                   },
                   "description": {
                     "anyOf": [
@@ -5364,7 +5426,8 @@
                   },
                   "targetDays": {
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 1,
+                    "maximum": 3650
                   },
                   "initialDepartmentId": {
                     "type": "string",
@@ -5553,8 +5616,8 @@
       "get": {
         "operationId": "listDocumentTypes",
         "summary": "listDocumentTypes",
-        "description": "Read scopes and lookup access to be enforced per P03/P04; administrative full list requires type.manage.",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "security": [
           {
             "staffSession": []
@@ -5700,6 +5763,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -5738,13 +5811,14 @@
               }
             }
           }
-        }
+        },
+        "x-permission": "type.manage"
       },
       "post": {
         "operationId": "createDocumentType",
         "summary": "createDocumentType",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
           {
@@ -5936,8 +6010,8 @@
       "get": {
         "operationId": "getDocumentType",
         "summary": "getDocumentType",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
           {
@@ -6074,6 +6148,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -6117,8 +6201,8 @@
       "patch": {
         "operationId": "updateDocumentType",
         "summary": "updateDocumentType",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
           {
@@ -6146,7 +6230,8 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 200
                   },
                   "description": {
                     "anyOf": [
@@ -6161,12 +6246,21 @@
                   "allowedMimeTypes": {
                     "type": "array",
                     "items": {
-                      "type": "string"
-                    }
+                      "type": "string",
+                      "enum": [
+                        "application/pdf",
+                        "image/jpeg",
+                        "image/png"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "uniqueItems": true
                   },
                   "maxSizeBytes": {
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 1,
+                    "maximum": 104857600
                   },
                   "isActive": {
                     "type": "boolean"
@@ -6351,8 +6445,8 @@
       "get": {
         "operationId": "listPermissions",
         "summary": "listPermissions",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "role.manage ALL.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "role.manage",
         "security": [
           {
@@ -6499,6 +6593,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -6544,7 +6648,7 @@
       "post": {
         "operationId": "disableUser",
         "summary": "disableUser",
-        "description": "Requires user.manage ALL. Protect last admin, open responsibilities and self-disable; revoke all sessions atomically.",
+        "description": "Requires user.manage ALL. Protect last admin, open responsibilities and self-disable; revoke all sessions atomically. Target grants cannot exceed actor grants; reactivation requires active role and valid placement.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
@@ -6767,7 +6871,7 @@
       "post": {
         "operationId": "reactivateUser",
         "summary": "reactivateUser",
-        "description": "Requires user.manage ALL; previous revoked sessions are not restored.",
+        "description": "Requires user.manage ALL; previous revoked sessions are not restored. Target grants cannot exceed actor grants; reactivation requires active role and valid placement.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
@@ -6914,6 +7018,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -6959,8 +7073,8 @@
       "get": {
         "operationId": "listTypeRequirements",
         "summary": "listTypeRequirements",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. Replacement upserts active document types atomically; removal needs narrow DELETE privilege, otherwise 503 without mutation.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
           {
@@ -7137,14 +7251,33 @@
                 "description": "معرّف تتبع الخطأ"
               }
             }
+          },
+          "503": {
+            "description": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
           }
         }
       },
       "put": {
         "operationId": "replaceTypeRequirements",
         "summary": "replaceTypeRequirements",
-        "description": "",
-        "x-implementation-status": "planned",
+        "description": "Requires type.manage ALL. Replacement upserts active document types atomically; removal needs narrow DELETE privilege, otherwise 503 without mutation.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
           {
@@ -7170,7 +7303,8 @@
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/TypeRequirement"
-                }
+                },
+                "maxItems": 100
               }
             }
           }
@@ -7328,6 +7462,25 @@
           },
           "500": {
             "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "503": {
+            "description": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11654,6 +11807,230 @@
           }
         }
       }
+    },
+    "/users/{id}/reset-password": {
+      "post": {
+        "operationId": "resetUserPassword",
+        "summary": "resetUserPassword",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "user.manage",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Must match explicit STAFF_ORIGINS allowlist."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 128,
+                    "writeOnly": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/User"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12035,7 +12412,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "isActive": {
             "type": "boolean"
@@ -12073,7 +12451,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "directorateId": {
             "type": "string",
@@ -12153,11 +12532,14 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "username": {
             "type": "string",
-            "minLength": 1
+            "minLength": 3,
+            "maxLength": 30,
+            "pattern": "^[a-z0-9_.-]{3,30}$"
           },
           "roleCode": {
             "type": "string"
@@ -12186,8 +12568,9 @@
           },
           "password": {
             "type": "string",
-            "minLength": 1,
-            "writeOnly": true
+            "minLength": 12,
+            "writeOnly": true,
+            "maxLength": 128
           }
         },
         "required": [
@@ -12205,7 +12588,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "roleCode": {
             "type": "string"
@@ -12427,7 +12811,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "description": {
             "anyOf": [
@@ -12441,7 +12826,8 @@
           },
           "targetDays": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 3650
           },
           "initialDepartmentId": {
             "type": "string",
@@ -12508,7 +12894,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 200
           },
           "description": {
             "anyOf": [
@@ -12523,12 +12910,21 @@
           "allowedMimeTypes": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "enum": [
+                "application/pdf",
+                "image/jpeg",
+                "image/png"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 3,
+            "uniqueItems": true
           },
           "maxSizeBytes": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 104857600
           },
           "isActive": {
             "type": "boolean"
@@ -12601,7 +12997,8 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 1000
               },
               {
                 "type": "null"
@@ -12610,7 +13007,8 @@
           },
           "sortOrder": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 32767
           }
         },
         "required": [

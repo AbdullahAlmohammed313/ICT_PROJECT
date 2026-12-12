@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
-import { users, roles, rolePermissions, sessions, assignments, departments, auditLogs } from '../../database/schema/index.js';
+import { users, roles, rolePermissions, sessions, assignments, departments, directorates, auditLogs } from '../../database/schema/index.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import { ApiException } from '../../common/errors/api-exception.js';
 
@@ -18,8 +18,24 @@ export class AccountStatusService {
         await tx.execute(sql`select pg_advisory_xact_lock(873202601)`);
         const [authorized]=await tx.select({id:users.id}).from(users).innerJoin(roles,eq(roles.code,users.role)).innerJoin(rolePermissions,eq(rolePermissions.roleCode,users.role)).where(and(eq(users.id,actor.id),eq(users.banned,false),eq(roles.isActive,true),eq(rolePermissions.permissionCode,'user.manage'),eq(rolePermissions.scope,'ALL'))).limit(1);
         if(!authorized) throw new ForbiddenException();
-        const [target]=await tx.select({id:users.id,banned:users.banned}).from(users).where(eq(users.id,id)).for('update');
+        const [target]=await tx.select({id:users.id,banned:users.banned,roleCode:users.role,departmentId:users.departmentId,directorateId:users.directorateId}).from(users).where(eq(users.id,id)).for('update');
         if(!target) throw new NotFoundException();
+        const grants=await tx.select({code:rolePermissions.permissionCode,scope:rolePermissions.scope}).from(rolePermissions).where(eq(rolePermissions.roleCode,target.roleCode));
+        const actorGrants=await tx.select({code:rolePermissions.permissionCode,scope:rolePermissions.scope}).from(users).innerJoin(rolePermissions,eq(users.role,rolePermissions.roleCode)).where(eq(users.id,actor.id));
+        if(grants.some(g=>!actorGrants.some(p=>p.code===g.code&&(p.scope==='ALL'||p.scope===g.scope))))throw new ForbiddenException();
+        if(!disabled){
+          const [role]=await tx.select({anchor:roles.anchor,active:roles.isActive}).from(roles).where(eq(roles.code,target.roleCode)).limit(1);
+          if(!role?.active)throw new ApiException('INVALID_PLACEMENT');
+          if(role.anchor==='DEPARTMENT'){
+            if(!target.departmentId||target.directorateId)throw new ApiException('INVALID_PLACEMENT');
+            const [d]=await tx.select({active:departments.isActive,parent:directorates.isActive,window:departments.isSingleWindow}).from(departments).innerJoin(directorates,eq(departments.directorateId,directorates.id)).where(eq(departments.id,target.departmentId)).limit(1);
+            if(!d?.active||!d.parent||(target.roleCode==='WINDOW_CLERK'&&!d.window))throw new ApiException('INVALID_PLACEMENT');
+          }else if(role.anchor==='DIRECTORATE'){
+            if(!target.directorateId||target.departmentId)throw new ApiException('INVALID_PLACEMENT');
+            const [d]=await tx.select({active:directorates.isActive}).from(directorates).where(eq(directorates.id,target.directorateId)).limit(1);
+            if(!d?.active)throw new ApiException('INVALID_PLACEMENT');
+          }else if(target.departmentId||target.directorateId)throw new ApiException('INVALID_PLACEMENT');
+        }
         if(disabled && !target.banned){
           const [holder]=await tx.select({id:assignments.id}).from(assignments).where(and(eq(assignments.userId,id),sql`${assignments.endedAt} is null`)).limit(1);
           const [head]=await tx.select({id:departments.id}).from(departments).where(eq(departments.headUserId,id)).limit(1);

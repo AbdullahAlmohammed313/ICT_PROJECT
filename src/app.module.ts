@@ -1,3 +1,7 @@
+import { RbacModule } from './modules/rbac/rbac.module.js';
+import { OrganizationModule } from './modules/organization/organization.module.js';
+import { TransactionTypesModule } from './modules/transaction-types/transaction-types.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
 import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
@@ -11,7 +15,7 @@ import { StaffAuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule, CitizensModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule, CitizensModule, OrganizationModule, TransactionTypesModule, DocumentsModule, RbacModule],
   providers: [
     { provide: APP_PIPE, useFactory: () => new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false }, exceptionFactory: validationException }) },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

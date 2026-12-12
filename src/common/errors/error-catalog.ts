@@ -45,6 +45,16 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  INVALID_REQUIREMENTS: { status: 422, message: 'قائمة الوثائق المطلوبة غير صالحة أو تحتوي على تكرار.' },
+  REQUIREMENT_DELETE_UNAVAILABLE: { status: 503, message: 'إزالة متطلبات الوثائق تحتاج تفعيل صلاحية قاعدة البيانات المخصصة.' },
+  INVALID_GRANTS: { status: 422, message: 'الصلاحيات المحددة غير صالحة أو لا تتوافق مع نطاق الدور.' },
+  PROTECTED_ROLE: { status: 409, message: 'لا يمكن تغيير خصائص الدور النظامي المحمية.' },
+  INVALID_PLACEMENT: { status: 422, message: 'الجهة المختارة غير متوافقة مع دور الموظف أو غير فعالة.' },
+  DUPLICATE_RECORD: { status: 409, message: 'يوجد سجل آخر بالقيمة نفسها.' },
+  RELATED_RECORD_CONFLICT: { status: 409, message: 'يتعارض الإجراء مع سجلات أو مسؤوليات مرتبطة.' },
+  INACTIVE_DESTINATION: { status: 409, message: 'يجب اختيار جهة فعالة.' },
+  INVALID_DEPARTMENT_HEAD: { status: 422, message: 'يجب اختيار رئيس فعال من أعضاء القسم.' },
+  ACTIVE_DEPENDENCIES: { status: 409, message: 'توجد سجلات فعالة مرتبطة؛ عالجها قبل تعطيل السجل أو نقله.' },
   CANNOT_DISABLE_SELF: { status: 409, message: 'لا يمكنك تعطيل حسابك الحالي.' },
   REASON_REQUIRED: { status: 422, message: 'يجب إدخال سبب الإجراء.' },
   USER_HAS_RESPONSIBILITIES: { status: 409, message: 'يجب إعادة إسناد المعاملات وتعيين رئيس بديل قبل تعطيل الحساب.' },

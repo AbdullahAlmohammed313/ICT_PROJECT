@@ -1,7 +1,15 @@
-# P04 partial contract — 1.0.0-draft.4
+# P04 partial contract — 1.0.0-draft.5
 
-Canonical source: openapi.v1.json. SHA-256: 7d800c0a42433297692b7fbfba1643c5c54f8c8dc0980efc9e77b0aff79cf314
+Canonical source: openapi.v1.json. SHA-256: f24338b416037f21677d636cf079d88f3f6dc28a8479450b152302d2edc0b676
 Baseline backend commit: 11686903123c4fb99814f92f69ea8fbe557d714b
 Health, auth facade, account status and citizen CRUD operations implemented in source; no runtime verification. Other operations remain proposed, not deployed. P04/P05 freeze resource permissions and command policy before implementation. Do not build from raw DB rows. Use server-generated UUIDs, UTC timestamps, decimal string event/assignment IDs, one-based pagination, 404 for out-of-scope records, 409 for stale expectedLastEventAt. No sensitive fields in general lists. No charts. No fixture data in production. The RBAC matrix is extracted from actual seed SQL, not hardcoded authorization; P03 reads database grants. ERD v0.2 and SQL invariants take precedence: ten statuses, five system roles, department head/directorate manager reopen grants differ from older brief (owner policy decision pending); do not change seeds here. Fixtures are synthetic DTO examples only; insert through guarded test seed in P04/P05 with real business invariants, never directly into production DB.
 
 P02 Arabic response policy: { data, message }; lists { data, message, pagination }; 204 has no body. Errors { statusCode, code, message, requestId, fieldErrors? }. 422 for DTO validation, 400 malformed requests. Message is Arabic and safe, code stable; no raw exception/SQL, tokens or submitted values. Domain codes are explicit. P03 freezes rolling session behavior, not a separate JWT by default.
+
+P04 checkpoint: directorate, department, transaction/document type CRUD in source; all administrative calls require ALL scope. Proposed limits 3650 target days, 100 MiB, PDF/JPEG/PNG pending policy review. Requirement replacement implemented with explicit 503 on removal without narrow DELETE privilege; owner approval needed for grant.
+
+Staff list/create/update/reset password endpoints added. Password reset is administrator-assisted; self-service password change remains P07.
+
+Role and permission catalogue in source; conservative ADMIN-only role mutation with grant subset, immutable ADMIN recovery role and session revocation.
+
+Citizen transaction history uses scoped query/count, no fake metrics.
