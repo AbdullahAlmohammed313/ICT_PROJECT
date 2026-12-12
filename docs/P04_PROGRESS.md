@@ -14,3 +14,6 @@
 - Frontend: feature-specific typed API and view config, shared admin list/editor/linked records (RHF/Zod, shadcn Sheet/DataTable/Pagination, Arabic toast and inline errors). No runtime mock imports in new administration pages. Lookup options use real paginated APIs, bounded to 100 pages; high-volume searchable selector remains a refinement. Full transaction link/history detail and transaction-specific lookup cutover in P05.
 - Contract draft.5, 61 operations, 41 marked implemented in source, including health/auth/master-data; not proof of runtime functionality. Remaining transaction operations and mock removal P05. No schema/migration changes or DB grant executed.
 - P04 stays open for requirement removal privilege approval, outstanding transaction-linked functionality and owner functional verification. No automated tests, build or migration execution. Static source inventory and local commits only.
+
+## Grant follow-up
+Forward migration 0007_type_requirements_grant prepared, registered and limited to catalog links. Not executed; owner must apply with migration role. Previous migrations unchanged. Runtime approval/verification remains pending.
