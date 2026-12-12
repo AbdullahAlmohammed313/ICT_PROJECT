@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0-draft.15",
+  "version": "1.0.0-draft.17",
   "synthetic": true,
   "asOf": "2026-12-01T09:00:00Z",
   "directorates": [
@@ -630,5 +630,29 @@
         "lastEventAt": "2026-12-01T09:00:00Z"
       }
     ]
+  },
+  "reportPage": {
+    "data": [
+      {
+        "key": "2026-12-01:00000000-0000-4000-8000-000000000030",
+        "label": "2026-12-01",
+        "secondary": "نوع تجريبي",
+        "count": 1
+      }
+    ],
+    "message": "تم جلب التقرير بنجاح.",
+    "pagination": {
+      "page": 1,
+      "pageSize": 20,
+      "total": 1,
+      "totalPages": 1
+    },
+    "period": {
+      "from": "2026-11-02",
+      "to": "2026-12-01",
+      "timeZone": "Asia/Damascus"
+    },
+    "generatedAt": "2026-12-01T09:00:00Z",
+    "totalCount": 1
   }
 }

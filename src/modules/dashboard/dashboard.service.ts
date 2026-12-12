@@ -4,6 +4,7 @@ import { DatabaseService } from '../../database/database.service.js';
 import { departmentVisits,departments,transactionTypes,transactions } from '../../database/schema/index.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import { transactionReadScope } from '../../common/auth/scope.js';
+import { transactionTimeExpressions } from '../transactions/transaction-time-sql.js';
 import type { DashboardQueryDto } from './dto/dashboard-query.dto.js';
 
 const CLOSED=['COMPLETED','REJECTED','CANCELLED'] as const;
@@ -34,20 +35,17 @@ export class DashboardService{
       const periodStart=sql<Date>`(${from}::date::timestamp AT TIME ZONE 'Asia/Damascus')`;
       const periodEnd=sql<Date>`((${to}::date + 1)::timestamp AT TIME ZONE 'Asia/Damascus')`;
       // Keep both clocks visible: active elapsed (elapsed minus prior closed intervals) and administrative time (active elapsed minus citizen-wait and external intervals). D1 still awaits formal approval.
-      const endAt=sql<Date>`coalesce(${transactions.closedAt},${asOf})`;
-      const activeElapsed=sql<number>`greatest(0,extract(epoch from (${endAt}-${transactions.createdAt}))::double precision - coalesce((select sum(greatest(0,extract(epoch from (least(si.ended_at,${endAt})-greatest(si.started_at,${transactions.createdAt})))::double precision)) from status_intervals si where si.transaction_id=${transactions.id} and si.status in ('COMPLETED','REJECTED','CANCELLED') and si.ended_at is not null and si.started_at<${endAt}),0))`;
-      const excludedWait=sql<number>`coalesce((select sum(greatest(0,extract(epoch from (least(coalesce(si.ended_at,${endAt}),${endAt})-greatest(si.started_at,${transactions.createdAt})))::double precision)) from status_intervals si where si.transaction_id=${transactions.id} and si.status in ('WAITING_CITIZEN','AT_EXTERNAL') and si.started_at<${endAt}),0)`;
-      const adminElapsed=sql<number>`greatest(0,${activeElapsed}-${excludedWait})`;
+      const {totalElapsedSeconds,administrativeSeconds}=transactionTimeExpressions(asOf);
       const [totals]=await tx.select({
         incomingToday:count(sql`case when ${transactions.createdAt}>=${dayStart} and ${transactions.createdAt}<${dayEnd} then 1 end`),
         inProgress:count(sql`case when ${transactions.status}='IN_PROGRESS' then 1 end`),
         completedToday:count(sql`case when ${transactions.status}='COMPLETED' and ${transactions.closedAt}>=${dayStart} and ${transactions.closedAt}<${dayEnd} then 1 end`),
-        overdue:count(sql`case when ${notClosed} and ${adminElapsed}>(${transactions.targetDays}*86400) then 1 end`),
-        overdueByElapsed:count(sql`case when ${notClosed} and ${activeElapsed}>(${transactions.targetDays}*86400) then 1 end`),
+        overdue:count(sql`case when ${notClosed} and ${administrativeSeconds}>(${transactions.targetDays}*86400) then 1 end`),
+        overdueByElapsed:count(sql`case when ${notClosed} and ${totalElapsedSeconds}>(${transactions.targetDays}*86400) then 1 end`),
         openTransactions:count(sql`case when ${notClosed} then 1 end`),
         incomingInPeriod:count(sql`case when ${transactions.createdAt}>=${periodStart} and ${transactions.createdAt}<${periodEnd} then 1 end`),
-        averageCompletionSeconds:sql<number|null>`avg(${activeElapsed}) filter (where ${transactions.status}='COMPLETED' and ${transactions.closedAt}>=${periodStart} and ${transactions.closedAt}<${periodEnd})::double precision`,
-        averageCompletionAdminSeconds:sql<number|null>`avg(${adminElapsed}) filter (where ${transactions.status}='COMPLETED' and ${transactions.closedAt}>=${periodStart} and ${transactions.closedAt}<${periodEnd})::double precision`,
+        averageCompletionSeconds:sql<number|null>`avg(${totalElapsedSeconds}) filter (where ${transactions.status}='COMPLETED' and ${transactions.closedAt}>=${periodStart} and ${transactions.closedAt}<${periodEnd})::double precision`,
+        averageCompletionAdminSeconds:sql<number|null>`avg(${administrativeSeconds}) filter (where ${transactions.status}='COMPLETED' and ${transactions.closedAt}>=${periodStart} and ${transactions.closedAt}<${periodEnd})::double precision`,
       }).from(transactions).where(visible);
       const periodWhere=and(visible,gte(transactions.createdAt,periodStart),lt(transactions.createdAt,periodEnd));
       const byType=await tx.select({id:transactionTypes.id,name:transactionTypes.name,count:count()}).from(transactions).innerJoin(transactionTypes,eq(transactionTypes.id,transactions.typeId)).where(periodWhere).groupBy(transactionTypes.id,transactionTypes.name).orderBy(desc(count()),asc(transactionTypes.name)).limit(8);

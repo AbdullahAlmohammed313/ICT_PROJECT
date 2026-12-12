@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.15",
-    "description": "P07 checkpoint 4: dashboard KPIs expose administrative and elapsed clocks, with department-arrival counts; reports and settings expansion pending."
+    "version": "1.0.0-draft.17",
+    "description": "P07 checkpoint 5: scoped, paginated operational and performance reports."
   },
   "servers": [
     {
@@ -22012,6 +22012,185 @@
           }
         }
       }
+    },
+    "/reports": {
+      "get": {
+        "operationId": "listReports",
+        "summary": "listReports",
+        "description": "Read-only scoped report rows; date range uses inclusive Damascus dates, default last 30 days, max 366. Department filter means transaction visited that department; employee/department performance additionally filters historical visit attribution. Overdue is current open state by active elapsed clock with both clocks shown. entityId required for employee-detail and department-detail; movement requires transactionId or exact trackingNo. totalCount only for additive count reports. Employee report separates received, ended and open assignment rows from distinct transactions and final completions.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "report.view",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ReportKind"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "typeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "departmentId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entityId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "transactionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "trackingNo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم جلب التقرير بنجاح.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "الطلب غير صالح أو تعذر تنفيذ العملية.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -26396,6 +26575,205 @@
           "byDepartment",
           "latestTransactions",
           "myTasks"
+        ]
+      },
+      "ReportKind": {
+        "type": "string",
+        "enum": [
+          "incoming",
+          "completed",
+          "overdue",
+          "employees",
+          "departments",
+          "directorates",
+          "citizens",
+          "daily-citizens",
+          "types",
+          "timing",
+          "external",
+          "missing",
+          "movement",
+          "employee-detail",
+          "department-detail"
+        ]
+      },
+      "ReportRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "secondary": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "averageSeconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "averageAdminSeconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "elapsedSeconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adminSeconds": {
+            "type": "number"
+          },
+          "targetSeconds": {
+            "type": "number"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fromName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "toName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receivedAssignments": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Assignment rows received by staff within the selected assignment cohort, as of generation."
+          },
+          "endedAssignments": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Assignment rows ended within the selected assignment cohort, including unreceived assignments."
+          },
+          "openAssignments": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Assignment rows not yet ended within the selected assignment cohort."
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "ReportPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportRow"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          },
+          "period": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              },
+              "timeZone": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "timeZone"
+            ]
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "message",
+          "pagination",
+          "period",
+          "generatedAt",
+          "totalCount"
         ]
       }
     }
