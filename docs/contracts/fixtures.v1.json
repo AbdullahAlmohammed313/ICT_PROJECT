@@ -1,0 +1,579 @@
+{
+  "version": "1.0.0-draft.3",
+  "synthetic": true,
+  "asOf": "2026-12-01T09:00:00Z",
+  "directorates": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "مديرية تجريبية أ",
+      "isActive": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "مديرية تجريبية ب",
+      "isActive": true
+    }
+  ],
+  "departments": [
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "نافذة تجريبية",
+      "directorateId": "00000000-0000-4000-8000-000000000001",
+      "headUserId": null,
+      "isSingleWindow": true,
+      "isActive": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "قسم تجريبي",
+      "directorateId": "00000000-0000-4000-8000-000000000002",
+      "headUserId": "00000000-0000-4000-8000-000000000014",
+      "isSingleWindow": false,
+      "isActive": true
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "موظف تجريبي 1",
+      "username": "demo-1",
+      "roleCode": "ADMIN",
+      "departmentId": null,
+      "directorateId": null,
+      "banned": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "موظف تجريبي 2",
+      "username": "demo-2",
+      "roleCode": "DIRECTORATE_MANAGER",
+      "departmentId": null,
+      "directorateId": "00000000-0000-4000-8000-000000000002",
+      "banned": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "موظف تجريبي 3",
+      "username": "demo-3",
+      "roleCode": "DEPT_HEAD",
+      "departmentId": "00000000-0000-4000-8000-000000000004",
+      "directorateId": null,
+      "banned": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "name": "موظف تجريبي 4",
+      "username": "demo-4",
+      "roleCode": "DEPT_EMPLOYEE",
+      "departmentId": "00000000-0000-4000-8000-000000000004",
+      "directorateId": null,
+      "banned": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "name": "موظف تجريبي 5",
+      "username": "demo-5",
+      "roleCode": "WINDOW_CLERK",
+      "departmentId": "00000000-0000-4000-8000-000000000003",
+      "directorateId": null,
+      "banned": false
+    }
+  ],
+  "citizens": [
+    {
+      "id": "00000000-0000-4000-8000-000000000020",
+      "fullName": "مواطن تجريبي أ",
+      "nationalId": "00000000001",
+      "phone": "0000000000",
+      "whatsappPhone": null,
+      "createdAt": "2026-12-01T08:00:00Z",
+      "updatedAt": "2026-12-01T08:00:00Z"
+    }
+  ],
+  "transactionTypes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000030",
+      "name": "نوع تجريبي",
+      "description": null,
+      "targetDays": 3,
+      "initialDepartmentId": "00000000-0000-4000-8000-000000000004",
+      "isActive": true
+    }
+  ],
+  "documentTypes": [],
+  "transactions": [
+    {
+      "id": "00000000-0000-4000-8000-000000000040",
+      "trackingNo": "HMS-2026-000001",
+      "citizen": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "fullName": "مواطن تجريبي أ"
+      },
+      "type": {
+        "id": "00000000-0000-4000-8000-000000000030",
+        "name": "نوع تجريبي"
+      },
+      "subject": "معاملة اصطناعية",
+      "status": "TRANSFERRED",
+      "currentDepartment": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "name": "قسم تجريبي"
+      },
+      "currentUser": null,
+      "createdAt": "2026-12-01T08:30:00Z",
+      "closedAt": null,
+      "targetDays": 3,
+      "lastEventAt": "2026-12-01T08:30:00Z",
+      "description": null,
+      "submitterCitizenId": null,
+      "reopenCount": 0,
+      "closeReason": null
+    }
+  ],
+  "roles": [
+    {
+      "code": "ADMIN",
+      "anchor": "NONE"
+    },
+    {
+      "code": "DIRECTORATE_MANAGER",
+      "anchor": "DIRECTORATE"
+    },
+    {
+      "code": "DEPT_HEAD",
+      "anchor": "DEPARTMENT"
+    },
+    {
+      "code": "DEPT_EMPLOYEE",
+      "anchor": "DEPARTMENT"
+    },
+    {
+      "code": "WINDOW_CLERK",
+      "anchor": "DEPARTMENT"
+    }
+  ],
+  "grants": [
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.create",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.view",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.receive",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.assign",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.transfer",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.change_status",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.complete",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.reject",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.cancel",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.reopen",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.redirect",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.add_note",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "transaction.send_external",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "document.request",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "document.review",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "communication.log",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "access_token.issue",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "daily_limit.override",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "citizen.manage",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "citizen.view_full",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "dashboard.view",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "report.view",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "user.manage",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "role.manage",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "org.manage",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "type.manage",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "external_entity.manage",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "settings.manage",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "ADMIN",
+      "permissionCode": "audit.view",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "DIRECTORATE_MANAGER",
+      "permissionCode": "transaction.view",
+      "scope": "DIRECTORATE"
+    },
+    {
+      "roleCode": "DIRECTORATE_MANAGER",
+      "permissionCode": "transaction.reopen",
+      "scope": "DIRECTORATE"
+    },
+    {
+      "roleCode": "DIRECTORATE_MANAGER",
+      "permissionCode": "transaction.redirect",
+      "scope": "DIRECTORATE"
+    },
+    {
+      "roleCode": "DIRECTORATE_MANAGER",
+      "permissionCode": "dashboard.view",
+      "scope": "DIRECTORATE"
+    },
+    {
+      "roleCode": "DIRECTORATE_MANAGER",
+      "permissionCode": "report.view",
+      "scope": "DIRECTORATE"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "transaction.view",
+      "scope": "DEPARTMENT"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "transaction.receive",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "transaction.assign",
+      "scope": "DEPARTMENT"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "transaction.transfer",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "transaction.change_status",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "transaction.reject",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "transaction.reopen",
+      "scope": "DEPARTMENT"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "transaction.add_note",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "transaction.send_external",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "document.request",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "document.review",
+      "scope": "DEPARTMENT"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "communication.log",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "dashboard.view",
+      "scope": "DEPARTMENT"
+    },
+    {
+      "roleCode": "DEPT_HEAD",
+      "permissionCode": "report.view",
+      "scope": "DEPARTMENT"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "transaction.view",
+      "scope": "DEPARTMENT"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "transaction.receive",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "transaction.transfer",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "transaction.change_status",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "transaction.reject",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "transaction.add_note",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "transaction.send_external",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "document.request",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "document.review",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "DEPT_EMPLOYEE",
+      "permissionCode": "communication.log",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "transaction.create",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "transaction.view",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "transaction.receive",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "transaction.transfer",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "transaction.change_status",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "transaction.complete",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "transaction.cancel",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "transaction.add_note",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "document.request",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "document.review",
+      "scope": "OWN"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "communication.log",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "access_token.issue",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "citizen.manage",
+      "scope": "ALL"
+    },
+    {
+      "roleCode": "WINDOW_CLERK",
+      "permissionCode": "citizen.view_full",
+      "scope": "ALL"
+    }
+  ],
+  "errors": {
+    "400": {
+      "statusCode": 400,
+      "code": "BAD_REQUEST",
+      "message": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+      "requestId": "00000000-0000-4000-8000-000000000099"
+    },
+    "401": {
+      "statusCode": 401,
+      "code": "UNAUTHENTICATED",
+      "message": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+      "requestId": "00000000-0000-4000-8000-000000000099"
+    },
+    "403": {
+      "statusCode": 403,
+      "code": "FORBIDDEN",
+      "message": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+      "requestId": "00000000-0000-4000-8000-000000000099"
+    },
+    "404": {
+      "statusCode": 404,
+      "code": "NOT_FOUND",
+      "message": "السجل المطلوب غير موجود أو غير متاح لك.",
+      "requestId": "00000000-0000-4000-8000-000000000099"
+    },
+    "409": {
+      "statusCode": 409,
+      "code": "CONFLICT",
+      "message": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+      "requestId": "00000000-0000-4000-8000-000000000099"
+    },
+    "422": {
+      "statusCode": 422,
+      "code": "VALIDATION_ERROR",
+      "message": "يرجى تصحيح الحقول المطلوبة.",
+      "requestId": "00000000-0000-4000-8000-000000000099",
+      "fieldErrors": [
+        {
+          "field": "fullName",
+          "message": "هذا الحقل مطلوب."
+        }
+      ]
+    },
+    "429": {
+      "statusCode": 429,
+      "code": "TOO_MANY_REQUESTS",
+      "message": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+      "requestId": "00000000-0000-4000-8000-000000000099"
+    },
+    "500": {
+      "statusCode": 500,
+      "code": "INTERNAL_ERROR",
+      "message": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+      "requestId": "00000000-0000-4000-8000-000000000099"
+    },
+    "503": {
+      "statusCode": 503,
+      "code": "UNAVAILABLE",
+      "message": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
+      "requestId": "00000000-0000-4000-8000-000000000099"
+    }
+  }
+}

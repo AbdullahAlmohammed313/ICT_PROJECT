@@ -17,5 +17,12 @@ export function validateEnvironment(raw: Record<string, unknown>) {
       if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin || (mode === 'production' && parsed.protocol !== 'https:')) throw new Error();
     } catch { throw new Error('CORS_ORIGINS must contain valid HTTP(S) origins (HTTPS in production)'); }
   }
-  return { ...raw, NODE_ENV: mode, PORT: port, DATABASE_URL: databaseUrl, CORS_ORIGINS: [...new Set(origins)].join(',') };
+  const secret = String(raw.BETTER_AUTH_SECRET ?? '');
+  if (secret.length < 32 || /change.me|placeholder/i.test(secret)) throw new Error('Configure a strong BETTER_AUTH_SECRET');
+  const authUrl = String(raw.BETTER_AUTH_URL ?? 'http://localhost:3000');
+  const authOrigin = new URL(authUrl);
+  if (authOrigin.origin !== authUrl || !['http:','https:'].includes(authOrigin.protocol) || (mode==='production' && authOrigin.protocol!=='https:')) throw new Error('Invalid BETTER_AUTH_URL');
+  const staffOrigins = String(raw.STAFF_ORIGINS ?? (mode==='production' ? '' : 'http://localhost:5173,http://127.0.0.1:5173')).split(',').map(s=>s.trim()).filter(Boolean);
+  if (!staffOrigins.length || staffOrigins.some(origin=>!origins.includes(origin))) throw new Error('STAFF_ORIGINS must be an explicit subset of CORS_ORIGINS');
+  return { ...raw, BETTER_AUTH_SECRET:secret, BETTER_AUTH_URL:authUrl, STAFF_ORIGINS:staffOrigins.join(','), NODE_ENV: mode, PORT: port, DATABASE_URL: databaseUrl, CORS_ORIGINS: [...new Set(origins)].join(',') };
 }

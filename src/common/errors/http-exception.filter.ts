@@ -1,16 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
-
-const publicErrors: Partial<Record<number, { code: string; message: string }>> = {
-  400: { code: 'BAD_REQUEST', message: 'Invalid request' },
-  401: { code: 'UNAUTHENTICATED', message: 'Authentication required' },
-  403: { code: 'FORBIDDEN', message: 'Access denied' },
-  404: { code: 'NOT_FOUND', message: 'Resource not found' },
-  409: { code: 'CONFLICT', message: 'Request conflicts with current state' },
-  422: { code: 'VALIDATION_ERROR', message: 'Request validation failed' },
-  429: { code: 'TOO_MANY_REQUESTS', message: 'Too many requests' },
-  503: { code: 'UNAVAILABLE', message: 'Service temporarily unavailable' },
-};
+import { errorCatalog, domainErrors } from './error-catalog.js';
+import { ApiException } from './api-exception.js';
+import { RequestValidationException } from './validation-exception.js';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -19,8 +12,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const status = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    if (status >= 500) this.logger.error('HTTP request failed (status ' + status + ')');
-    const body = publicErrors[status] ?? { code: status >= 500 ? 'INTERNAL_ERROR' : 'HTTP_ERROR', message: status >= 500 ? 'An internal error occurred' : 'Request failed' };
-    this.adapterHost.httpAdapter.reply(host.switchToHttp().getResponse(), { statusCode: status, ...body }, status);
+    const requestId = randomUUID();
+    if (status >= 500) this.logger.error('HTTP request failed (status ' + status + ', requestId ' + requestId + ')');
+    const [code, message] = errorCatalog[status] ?? (status >= 500 ? errorCatalog[500] : ['HTTP_ERROR', 'تعذّر تنفيذ الطلب.']);
+    const safe = exception instanceof ApiException ? { code: exception.code, message: domainErrors[exception.code].message } : { code, message };
+    const fieldErrors = exception instanceof RequestValidationException ? { fieldErrors: exception.fieldErrors } : {};
+    const response = host.switchToHttp().getResponse();
+    const adapter = this.adapterHost.httpAdapter;
+    if (adapter.isHeadersSent(response)) { adapter.end(response); return; }
+    adapter.setHeader(response, 'X-Request-Id', requestId);
+    adapter.setHeader(response, 'Cache-Control', 'no-store');
+    adapter.reply(response, { statusCode: status, ...safe, requestId, ...fieldErrors }, status);
   }
 }

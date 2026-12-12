@@ -20,7 +20,7 @@ describe('HealthController (e2e)', () => {
     return request(app.getHttpServer())
       .get('/health/live')
       .expect(200)
-      .expect({ status: 'ok' });
+      .expect({ data: { status: 'ok' }, message: 'الخدمة تعمل بشكل طبيعي.' });
   });
 
   afterEach(async () => {
