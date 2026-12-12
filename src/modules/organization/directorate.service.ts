@@ -1,3 +1,4 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { Injectable,NotFoundException } from '@nestjs/common';
 import { asc,count,eq,and,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -15,19 +16,21 @@ type Row=Pick<typeof directorates.$inferSelect, keyof typeof selection>;
 export class DirectorateService {
   constructor(private readonly database:DatabaseService){}
   async list(actor:StaffPrincipal,q:PageQueryDto){
-    requireAll(actor,'org.manage');
     const where=q.search?.trim()?sql`strpos(lower(${directorates.name}),lower(${q.search.trim()}))>0`:undefined;
     return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'org.manage');
       const [{total}]=await tx.select({total:count()}).from(directorates).where(where);
       const data=await tx.select(selection).from(directorates).where(where).orderBy(asc(directorates.name),asc(directorates.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(data,q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async get(actor:StaffPrincipal,id:string){
-    requireAll(actor,'org.manage');
-    const [row]=await this.database.db.select(selection).from(directorates).where(eq(directorates.id,id)).limit(1);
+    return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'org.manage');
+    const [row]=await tx.select(selection).from(directorates).where(eq(directorates.id,id)).limit(1);
     if(!row)throw new NotFoundException();
     return row;
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   private async validate(tx:AdminTx, id:string, next:CreateDirectorateDto, _old?:Row){
     if(!next.isActive){

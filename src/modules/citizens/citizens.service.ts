@@ -1,3 +1,5 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
+import { lockAdmin } from '../../common/auth/admin-transaction.js';
 import { ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { asc, count, eq, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -29,21 +31,23 @@ function duplicate(error:unknown):never {
 export class CitizensService {
   constructor(private readonly database:DatabaseService){}
   async list(staff:StaffPrincipal,q:PageQueryDto) {
-    ensure(staff);
     const search=q.search?.trim();
     const normalized=normalizeName(search??'');
-    const condition=search ? or(sql`strpos(${citizens.fullNameNormalized}, ${normalized}) > 0`,...(canViewCitizenPrivate(staff)?[eq(citizens.nationalId,normalizeDigits(search)),eq(citizens.phone,normalizePhone(search)),eq(citizens.whatsappPhone,normalizePhone(search))]:[])):undefined;
     return this.database.db.transaction(async tx=>{
+      staff=await loadTransactionActor(tx,staff);ensure(staff);
+    const condition=search ? or(normalized?sql`strpos(${citizens.fullNameNormalized}, ${normalized}) > 0`:sql`false`,...(canViewCitizenPrivate(staff)?[eq(citizens.nationalId,normalizeDigits(search)),eq(citizens.phone,normalizePhone(search)),eq(citizens.whatsappPhone,normalizePhone(search))]:[])):undefined;
       const [{total}]=await tx.select({total:count()}).from(citizens).where(condition);
       const rows=await tx.select(detail).from(citizens).where(condition).orderBy(asc(citizens.fullNameNormalized),asc(citizens.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(rows.map(r=>safe(r,staff)),q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async get(staff:StaffPrincipal,id:string) {
-    ensure(staff);
-    const [row]=await this.database.db.select(detail).from(citizens).where(eq(citizens.id,id)).limit(1);
+    return this.database.db.transaction(async tx=>{
+      staff=await loadTransactionActor(tx,staff);ensure(staff);
+    const [row]=await tx.select(detail).from(citizens).where(eq(citizens.id,id)).limit(1);
     if(!row)throw new NotFoundException();
     return safe(row,staff);
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async create(staff:StaffPrincipal,dto:CreateCitizenDto) {
     ensure(staff,true);
@@ -51,6 +55,7 @@ export class CitizensService {
     if(!fullNameNormalized)throw new UnprocessableEntityException();
     try {
       return await this.database.db.transaction(async tx=>{
+        await lockAdmin(tx,staff,'citizen.manage');staff=await loadTransactionActor(tx,staff);ensure(staff,true);
         const [row]=await tx.insert(citizens).values({fullName:dto.fullName,fullNameNormalized,nationalId:dto.nationalId,phone:dto.phone,whatsappPhone:dto.whatsappPhone??null,createdBy:staff.id}).returning(detail);
         await tx.insert(auditLogs).values({actorId:staff.id,action:'citizen.create',entityType:'citizen',entityId:row.id});
         return safe(row,staff);
@@ -68,6 +73,7 @@ export class CitizensService {
     if(!fields.length)return this.get(staff,id);
     try {
       return await this.database.db.transaction(async tx=>{
+        await lockAdmin(tx,staff,'citizen.manage');staff=await loadTransactionActor(tx,staff);ensure(staff,true);
         const [row]=await tx.update(citizens).set({...patch,updatedAt:new Date(),updatedBy:staff.id}).where(eq(citizens.id,id)).returning(detail);
         if(!row)throw new NotFoundException();
         await tx.insert(auditLogs).values({actorId:staff.id,action:'citizen.update',entityType:'citizen',entityId:id,after:{fields}});

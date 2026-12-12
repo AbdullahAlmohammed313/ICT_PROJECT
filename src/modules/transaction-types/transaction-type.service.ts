@@ -1,3 +1,4 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { Injectable,NotFoundException } from '@nestjs/common';
 import { asc,count,eq,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -15,19 +16,21 @@ type Row=Pick<typeof transactionTypes.$inferSelect, keyof typeof selection>;
 export class TransactionTypeService {
   constructor(private readonly database:DatabaseService){}
   async list(actor:StaffPrincipal,q:PageQueryDto){
-    requireAll(actor,'type.manage');
     const where=q.search?.trim()?sql`strpos(lower(${transactionTypes.name}),lower(${q.search.trim()}))>0`:undefined;
     return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'type.manage');
       const [{total}]=await tx.select({total:count()}).from(transactionTypes).where(where);
       const data=await tx.select(selection).from(transactionTypes).where(where).orderBy(asc(transactionTypes.name),asc(transactionTypes.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(data,q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async get(actor:StaffPrincipal,id:string){
-    requireAll(actor,'type.manage');
-    const [row]=await this.database.db.select(selection).from(transactionTypes).where(eq(transactionTypes.id,id)).limit(1);
+    return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'type.manage');
+    const [row]=await tx.select(selection).from(transactionTypes).where(eq(transactionTypes.id,id)).limit(1);
     if(!row)throw new NotFoundException();
     return row;
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   private async validate(tx:AdminTx, _id:string, next:CreateTransactionTypeDto, _old?:Row){
     const [destination]=await tx.select({id:departments.id,active:departments.isActive,parentActive:directorates.isActive}).from(departments).innerJoin(directorates,eq(departments.directorateId,directorates.id)).where(eq(departments.id,next.initialDepartmentId)).limit(1);

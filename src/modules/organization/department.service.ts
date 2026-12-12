@@ -1,3 +1,4 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { Injectable,NotFoundException } from '@nestjs/common';
 import { asc,count,eq,and,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -16,19 +17,21 @@ type Row=Pick<typeof departments.$inferSelect, keyof typeof selection>;
 export class DepartmentService {
   constructor(private readonly database:DatabaseService){}
   async list(actor:StaffPrincipal,q:DepartmentQueryDto){
-    requireAll(actor,'org.manage');
     const where=and(q.search?.trim()?sql`strpos(lower(${departments.name}),lower(${q.search.trim()}))>0`:undefined,q.directorateId?eq(departments.directorateId,q.directorateId):undefined);
     return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'org.manage');
       const [{total}]=await tx.select({total:count()}).from(departments).where(where);
       const data=await tx.select(selection).from(departments).where(where).orderBy(asc(departments.name),asc(departments.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(data,q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async get(actor:StaffPrincipal,id:string){
-    requireAll(actor,'org.manage');
-    const [row]=await this.database.db.select(selection).from(departments).where(eq(departments.id,id)).limit(1);
+    return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'org.manage');
+    const [row]=await tx.select(selection).from(departments).where(eq(departments.id,id)).limit(1);
     if(!row)throw new NotFoundException();
     return row;
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   private async validate(tx:AdminTx, id:string, next:CreateDepartmentDto, old?:Row){
     const [parent]=await tx.select({active:directorates.isActive}).from(directorates).where(eq(directorates.id,next.directorateId)).limit(1);

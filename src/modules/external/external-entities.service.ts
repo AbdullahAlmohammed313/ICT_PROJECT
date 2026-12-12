@@ -1,3 +1,4 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { Injectable,NotFoundException,ForbiddenException } from '@nestjs/common';
 import { and,asc,count,eq,isNull,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -14,27 +15,30 @@ const selection={id:externalEntities.id,name:externalEntities.name,kind:external
 export class ExternalEntitiesService{
   constructor(private readonly database:DatabaseService){}
   async list(actor:StaffPrincipal,q:PageQueryDto){
-    requireAll(actor,'external_entity.manage');
     const where=q.search?.trim()?sql`strpos(lower(${externalEntities.name}),lower(${q.search.trim()}))>0`:undefined;
     return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'external_entity.manage');
       const [{total}]=await tx.select({total:count()}).from(externalEntities).where(where);
       const data=await tx.select(selection).from(externalEntities).where(where).orderBy(asc(externalEntities.name),asc(externalEntities.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(data,q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async options(actor:StaffPrincipal,q:PageQueryDto){
-    if(!actor.permissions.some(g=>g.code==='transaction.send_external'))throw new ForbiddenException();
     const where=and(eq(externalEntities.isActive,true),q.search?.trim()?sql`strpos(lower(${externalEntities.name}),lower(${q.search.trim()}))>0`:undefined);
     return this.database.db.transaction(async tx=>{
+      const live=await loadTransactionActor(tx,actor);
+      if(!live.permissions.some(g=>g.code==='transaction.send_external'))throw new ForbiddenException();
       const [{total}]=await tx.select({total:count()}).from(externalEntities).where(where);
       const data=await tx.select({id:externalEntities.id,name:externalEntities.name}).from(externalEntities).where(where).orderBy(asc(externalEntities.name),asc(externalEntities.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(data,q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async get(actor:StaffPrincipal,id:string){
-    requireAll(actor,'external_entity.manage');
-    const [row]=await this.database.db.select(selection).from(externalEntities).where(eq(externalEntities.id,id)).limit(1);
+    return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'external_entity.manage');
+    const [row]=await tx.select(selection).from(externalEntities).where(eq(externalEntities.id,id)).limit(1);
     if(!row)throw new NotFoundException();return row;
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async create(actor:StaffPrincipal,dto:ExternalEntityInputDto){
     try{return await this.database.db.transaction(async tx=>{

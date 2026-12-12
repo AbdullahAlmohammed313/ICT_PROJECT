@@ -1,3 +1,4 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { Injectable,NotFoundException } from '@nestjs/common';
 import { and,count,desc,eq,or,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -11,9 +12,9 @@ import { paginated } from '../../common/http/api-response.js';
 export class CitizenHistoryService{
   constructor(private readonly database:DatabaseService){}
   async list(actor:StaffPrincipal,id:string,q:PageQueryDto){
-    requireAll(actor,'citizen.manage');
-    const search=q.search?.trim(),where=and(eq(transactions.citizenId,id),transactionReadScope(actor),search?or(sql`strpos(${transactions.trackingNo},${search})>0`,sql`strpos(${transactions.subject},${search})>0`):undefined);
     return this.database.db.transaction(async tx=>{
+      actor=await loadTransactionActor(tx,actor);requireAll(actor,'citizen.manage');
+    const search=q.search?.trim(),where=and(eq(transactions.citizenId,id),transactionReadScope(actor),search?or(sql`strpos(${transactions.trackingNo},${search})>0`,sql`strpos(${transactions.subject},${search})>0`):undefined);
       const [citizen]=await tx.select({id:citizens.id}).from(citizens).where(eq(citizens.id,id)).limit(1);
       if(!citizen)throw new NotFoundException();
       const [{total}]=await tx.select({total:count()}).from(transactions).where(where);

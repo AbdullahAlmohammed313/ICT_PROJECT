@@ -1,3 +1,4 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,count,eq,inArray,or,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -20,26 +21,27 @@ export class RbacService{
   }
   async list(actor:StaffPrincipal,q:PageQueryDto){
     // Catalog of roles is needed by authorized employee administrators.
-    if(!actor.permissions.some(p=>['role.manage','user.manage'].includes(p.code)&&p.scope==='ALL'))throw new ForbiddenException();
     const search=q.search?.trim(),where=search?or(sql`strpos(lower(${roles.code}),lower(${search}))>0`,sql`strpos(${roles.nameAr},${search})>0`):undefined;
     return this.database.db.transaction(async tx=>{
+      const live=await loadTransactionActor(tx,actor);
+      if(!live.permissions.some(p=>['role.manage','user.manage'].includes(p.code)&&p.scope==='ALL'))throw new ForbiddenException();
       const [{total}]=await tx.select({total:count()}).from(roles).where(where);
       const rows=await tx.select(selection).from(roles).where(where).orderBy(asc(roles.nameAr),asc(roles.code)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(await this.grants(tx,rows),q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async get(actor:StaffPrincipal,code:string){
-    requireAll(actor,'role.manage');
     return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'role.manage');
       const [row]=await tx.select(selection).from(roles).where(eq(roles.code,code)).limit(1);
       if(!row)throw new NotFoundException();
       return (await this.grants(tx,[row]))[0];
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async permissionList(actor:StaffPrincipal,q:PageQueryDto){
-    requireAll(actor,'role.manage');
     const search=q.search?.trim(),where=search?or(sql`strpos(lower(${permissions.code}),lower(${search}))>0`,sql`strpos(${permissions.nameAr},${search})>0`):undefined;
     return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'role.manage');
       const [{total}]=await tx.select({total:count()}).from(permissions).where(where);
       const data=await tx.select({code:permissions.code,nameAr:permissions.nameAr,category:permissions.category,description:permissions.description}).from(permissions).where(where).orderBy(asc(permissions.category),asc(permissions.code)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(data,q.page,q.pageSize,total);
@@ -57,7 +59,7 @@ export class RbacService{
     for(const g of grants){
       if(!live.some(p=>p.code===g.code&&(p.scope==='ALL'||p.scope===g.scope)))throw new ForbiddenException();
       if((anchor==='NONE'&&['DEPARTMENT','DIRECTORATE'].includes(g.scope))||(anchor==='DIRECTORATE'&&g.scope==='DEPARTMENT'))throw new ApiException('INVALID_GRANTS');
-      if(['user.manage','role.manage','org.manage','type.manage','citizen.manage','citizen.view_full'].includes(g.code)&&g.scope!=='ALL')throw new ApiException('INVALID_GRANTS');
+      if(['user.manage','role.manage','org.manage','type.manage','citizen.manage','citizen.view_full','settings.manage','audit.view','external_entity.manage','transaction.create','access_token.issue','daily_limit.override'].includes(g.code)&&g.scope!=='ALL')throw new ApiException('INVALID_GRANTS');
     }
   }
   async create(actor:StaffPrincipal,dto:CreateRoleDto){
@@ -97,7 +99,7 @@ export class RbacService{
       if(members.length&&(changed||next.isActive!==old.isActive||next.anchor!==old.anchor))await tx.delete(sessions).where(inArray(sessions.userId,members.map(u=>u.id)));
       const result=(await this.grants(tx,[row]))[0];
       // Protect the final active authorized administrator even if a custom role held the last grant.
-      const [remaining]=await tx.select({id:users.id}).from(users).innerJoin(roles,eq(users.role,roles.code)).innerJoin(rolePermissions,eq(users.role,rolePermissions.roleCode)).where(and(eq(users.banned,false),eq(roles.isActive,true),eq(rolePermissions.permissionCode,'user.manage'),eq(rolePermissions.scope,'ALL'))).limit(1);
+      const [remaining]=await tx.select({id:users.id}).from(users).innerJoin(roles,eq(users.role,roles.code)).innerJoin(rolePermissions,eq(users.role,rolePermissions.roleCode)).where(and(eq(users.banned,false),eq(users.role,'ADMIN'),eq(roles.isActive,true),eq(rolePermissions.permissionCode,'user.manage'),eq(rolePermissions.scope,'ALL'))).limit(1);
       if(!remaining)throw new ApiException('LAST_ADMIN');
       await tx.insert(auditLogs).values({actorId:actor.id,action:'role.update',entityType:'role',entityId:code,before,after:result});
       return result;

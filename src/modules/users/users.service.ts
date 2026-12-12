@@ -1,3 +1,4 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,count,eq,or,sql } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
@@ -16,22 +17,25 @@ type Placement={roleCode:string;departmentId:string|null;directorateId:string|nu
 export class UsersService {
   constructor(private readonly database:DatabaseService){}
   async list(actor:StaffPrincipal,q:UserQueryDto){
-    requireAll(actor,'user.manage');
     const search=q.search?.trim();
     const where=and(search?or(sql`strpos(lower(${users.name}),lower(${search}))>0`,sql`strpos(lower(${users.username}),lower(${search}))>0`):undefined,q.departmentId?eq(users.departmentId,q.departmentId):undefined,q.directorateId?or(eq(users.directorateId,q.directorateId),sql`exists (select 1 from ${departments} where ${departments.id}=${users.departmentId} and ${departments.directorateId}=${q.directorateId})`):undefined);
     return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'user.manage');
       const [{total}]=await tx.select({total:count()}).from(users).where(where);
       const data=await tx.select(selection).from(users).where(where).orderBy(asc(users.name),asc(users.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(data,q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async get(actor:StaffPrincipal,id:string){
-    requireAll(actor,'user.manage');
-    const [row]=await this.database.db.select(selection).from(users).where(eq(users.id,id)).limit(1);
+    return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'user.manage');
+    const [row]=await tx.select(selection).from(users).where(eq(users.id,id)).limit(1);
     if(!row)throw new NotFoundException();
     return row;
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   private async authorizeRole(tx:AdminTx,actor:StaffPrincipal,code:string){
+    if(code==='ADMIN'&&(await loadTransactionActor(tx,actor)).roleCode!=='ADMIN')throw new ForbiddenException();
     // Do not allow delegated user managers to assign or reset a more privileged account.
     const grants=await tx.select({code:rolePermissions.permissionCode,scope:rolePermissions.scope}).from(rolePermissions).where(eq(rolePermissions.roleCode,code));
     const current=await tx.select({code:rolePermissions.permissionCode,scope:rolePermissions.scope}).from(users).innerJoin(rolePermissions,eq(users.role,rolePermissions.roleCode)).where(eq(users.id,actor.id));
@@ -79,7 +83,7 @@ export class UsersService {
       }
       const [row]=await tx.update(users).set({name:next.name,role:next.roleCode,departmentId:next.departmentId,directorateId:next.directorateId,updatedAt:new Date()}).where(eq(users.id,id)).returning(selection);
       if(changed){
-        const [remaining]=await tx.select({id:users.id}).from(users).innerJoin(roles,eq(users.role,roles.code)).innerJoin(rolePermissions,eq(users.role,rolePermissions.roleCode)).where(and(eq(users.banned,false),eq(roles.isActive,true),eq(rolePermissions.permissionCode,'user.manage'),eq(rolePermissions.scope,'ALL'))).limit(1);
+        const [remaining]=await tx.select({id:users.id}).from(users).innerJoin(roles,eq(users.role,roles.code)).innerJoin(rolePermissions,eq(users.role,rolePermissions.roleCode)).where(and(eq(users.banned,false),eq(users.role,'ADMIN'),eq(roles.isActive,true),eq(rolePermissions.permissionCode,'user.manage'),eq(rolePermissions.scope,'ALL'))).limit(1);
         if(!remaining)throw new ApiException('LAST_ADMIN');
         await tx.delete(sessions).where(eq(sessions.userId,id));
       }

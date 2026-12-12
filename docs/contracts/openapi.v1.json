@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.22",
-    "description": "P08.5: shared whole-second clocks, report scope, overdue cohorts, and consistent daily limits."
+    "version": "1.0.0-draft.23",
+    "description": "P08.6: live administrative authorization and notification scopes; global audit access."
   },
   "servers": [
     {
@@ -543,7 +543,7 @@
       "get": {
         "operationId": "listCitizens",
         "summary": "listCitizens",
-        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions.",
+        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "citizen.manage",
         "security": [
@@ -754,7 +754,7 @@
       "post": {
         "operationId": "createCitizen",
         "summary": "createCitizen",
-        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions.",
+        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "citizen.manage",
         "security": [
@@ -958,7 +958,7 @@
       "get": {
         "operationId": "getCitizen",
         "summary": "getCitizen",
-        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions.",
+        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "citizen.manage",
         "security": [
@@ -1159,7 +1159,7 @@
       "patch": {
         "operationId": "updateCitizen",
         "summary": "updateCitizen",
-        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions.",
+        "description": "Requires citizen.manage ALL; private fields masked without citizen.view_full ALL. Writes require both permissions. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "citizen.manage",
         "security": [
@@ -1401,7 +1401,7 @@
       "get": {
         "operationId": "listCitizenTransactions",
         "summary": "listCitizenTransactions",
-        "description": "Requires citizen.manage ALL and scoped transaction.view. Owner transactions only, stable newest first; search tracking number or subject. Total is count within scope.",
+        "description": "Requires citizen.manage ALL and scoped transaction.view. Owner transactions only, stable newest first; search tracking number or subject. Total is count within scope. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.view",
         "security": [
@@ -1613,7 +1613,7 @@
       "get": {
         "operationId": "listDirectorates",
         "summary": "listDirectorates",
-        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -1824,7 +1824,7 @@
       "post": {
         "operationId": "createDirectorate",
         "summary": "createDirectorate",
-        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
@@ -2028,7 +2028,7 @@
       "get": {
         "operationId": "getDirectorate",
         "summary": "getDirectorate",
-        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
@@ -2229,7 +2229,7 @@
       "patch": {
         "operationId": "updateDirectorate",
         "summary": "updateDirectorate",
-        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
@@ -2454,7 +2454,7 @@
       "get": {
         "operationId": "listDepartments",
         "summary": "listDepartments",
-        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -2675,7 +2675,7 @@
       "post": {
         "operationId": "createDepartment",
         "summary": "createDepartment",
-        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
@@ -2879,7 +2879,7 @@
       "get": {
         "operationId": "getDepartment",
         "summary": "getDepartment",
-        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
@@ -3080,7 +3080,7 @@
       "patch": {
         "operationId": "updateDepartment",
         "summary": "updateDepartment",
-        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires org.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "org.manage",
         "security": [
@@ -3323,7 +3323,7 @@
       "get": {
         "operationId": "listUsers",
         "summary": "listUsers",
-        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -3554,7 +3554,7 @@
       "post": {
         "operationId": "createUser",
         "summary": "createUser",
-        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
@@ -3758,7 +3758,7 @@
       "get": {
         "operationId": "getUser",
         "summary": "getUser",
-        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
@@ -3959,7 +3959,7 @@
       "patch": {
         "operationId": "updateUser",
         "summary": "updateUser",
-        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
@@ -4172,7 +4172,7 @@
       "get": {
         "operationId": "listRoles",
         "summary": "listRoles",
-        "description": "role.manage ALL or user.manage ALL.",
+        "description": "role.manage ALL or user.manage ALL. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -4382,7 +4382,7 @@
       "post": {
         "operationId": "createRole",
         "summary": "createRole",
-        "description": "Only active ADMIN with role.manage ALL; grant subset and protected roles enforced.",
+        "description": "Only active ADMIN with role.manage ALL; grant subset and protected roles enforced. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "role.manage",
         "security": [
@@ -4586,7 +4586,7 @@
       "get": {
         "operationId": "getRole",
         "summary": "getRole",
-        "description": "role.manage ALL.",
+        "description": "role.manage ALL. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "role.manage",
         "security": [
@@ -4786,7 +4786,7 @@
       "patch": {
         "operationId": "updateRole",
         "summary": "updateRole",
-        "description": "Only active ADMIN with role.manage ALL; grant subset and protected roles enforced.",
+        "description": "Only active ADMIN with role.manage ALL; grant subset and protected roles enforced. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "role.manage",
         "security": [
@@ -5033,7 +5033,7 @@
       "get": {
         "operationId": "listTransactionTypes",
         "summary": "listTransactionTypes",
-        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -5244,7 +5244,7 @@
       "post": {
         "operationId": "createTransactionType",
         "summary": "createTransactionType",
-        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
@@ -5448,7 +5448,7 @@
       "get": {
         "operationId": "getTransactionType",
         "summary": "getTransactionType",
-        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
@@ -5649,7 +5649,7 @@
       "patch": {
         "operationId": "updateTransactionType",
         "summary": "updateTransactionType",
-        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
@@ -5893,7 +5893,7 @@
       "get": {
         "operationId": "listDocumentTypes",
         "summary": "listDocumentTypes",
-        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -6104,7 +6104,7 @@
       "post": {
         "operationId": "createDocumentType",
         "summary": "createDocumentType",
-        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
@@ -6308,7 +6308,7 @@
       "get": {
         "operationId": "getDocumentType",
         "summary": "getDocumentType",
-        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
@@ -6509,7 +6509,7 @@
       "patch": {
         "operationId": "updateDocumentType",
         "summary": "updateDocumentType",
-        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending.",
+        "description": "Requires type.manage ALL. No hard delete; writes audited. Runtime verification pending. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
@@ -6763,7 +6763,7 @@
       "get": {
         "operationId": "listPermissions",
         "summary": "listPermissions",
-        "description": "role.manage ALL.",
+        "description": "role.manage ALL. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "role.manage",
         "security": [
@@ -6976,7 +6976,7 @@
       "post": {
         "operationId": "disableUser",
         "summary": "disableUser",
-        "description": "Requires user.manage ALL. Protect last admin, open responsibilities and self-disable; revoke all sessions atomically. Target grants cannot exceed actor grants; reactivation requires active role and valid placement.",
+        "description": "Requires user.manage ALL. Protect last admin, open responsibilities and self-disable; revoke all sessions atomically. Target grants cannot exceed actor grants; reactivation requires active role and valid placement. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
@@ -7209,7 +7209,7 @@
       "post": {
         "operationId": "reactivateUser",
         "summary": "reactivateUser",
-        "description": "Requires user.manage ALL; previous revoked sessions are not restored. Target grants cannot exceed actor grants; reactivation requires active role and valid placement.",
+        "description": "Requires user.manage ALL; previous revoked sessions are not restored. Target grants cannot exceed actor grants; reactivation requires active role and valid placement. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
@@ -7421,7 +7421,7 @@
       "get": {
         "operationId": "listTypeRequirements",
         "summary": "listTypeRequirements",
-        "description": "Requires type.manage ALL. Replacement upserts active document types atomically; removal needs narrow DELETE privilege, otherwise 503 without mutation.",
+        "description": "Requires type.manage ALL. Replacement upserts active document types atomically; removal needs narrow DELETE privilege, otherwise 503 without mutation. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
@@ -7634,7 +7634,7 @@
       "put": {
         "operationId": "replaceTypeRequirements",
         "summary": "replaceTypeRequirements",
-        "description": "Requires type.manage ALL. Replacement upserts active document types atomically; removal needs narrow DELETE privilege, otherwise 503 without mutation.",
+        "description": "Requires type.manage ALL. Replacement upserts active document types atomically; removal needs narrow DELETE privilege, otherwise 503 without mutation. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "type.manage",
         "security": [
@@ -12478,7 +12478,7 @@
       "post": {
         "operationId": "resetUserPassword",
         "summary": "resetUserPassword",
-        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned.",
+        "description": "Requires user.manage ALL; role assignment and credential reset cannot target roles with grants beyond actor. Writes audited; no password/hash returned. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "user.manage",
         "security": [
@@ -14682,7 +14682,7 @@
       "get": {
         "operationId": "listExternalEntities",
         "summary": "listExternalEntities",
-        "description": "Catalog administration, ALL scope.",
+        "description": "Catalog administration, ALL scope. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -14893,7 +14893,7 @@
       "post": {
         "operationId": "createExternalEntity",
         "summary": "createExternalEntity",
-        "description": "Catalog administration, audited.",
+        "description": "Catalog administration, audited. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "external_entity.manage",
         "security": [
@@ -15097,7 +15097,7 @@
       "get": {
         "operationId": "getExternalEntity",
         "summary": "getExternalEntity",
-        "description": "Catalog administration, ALL scope.",
+        "description": "Catalog administration, ALL scope. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "external_entity.manage",
         "security": [
@@ -15298,7 +15298,7 @@
       "patch": {
         "operationId": "updateExternalEntity",
         "summary": "updateExternalEntity",
-        "description": "No deactivation with an open movement; audited.",
+        "description": "No deactivation with an open movement; audited. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "external_entity.manage",
         "security": [
@@ -21706,7 +21706,7 @@
       "get": {
         "operationId": "listMyNotifications",
         "summary": "listMyNotifications",
-        "description": "Returns only the authenticated staff member notifications; transaction notifications are additionally filtered by current read scope.",
+        "description": "Returns only the authenticated staff member notifications; transaction notifications are additionally filtered by current read scope. Recipient ownership and current transaction read scope are rechecked at the service boundary.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -21919,7 +21919,7 @@
       "get": {
         "operationId": "getMyUnreadNotificationCount",
         "summary": "getMyUnreadNotificationCount",
-        "description": "Counts unread notifications owned by the current staff member and still visible under transaction.view scope.",
+        "description": "Counts unread notifications owned by the current staff member and still visible under transaction.view scope. Recipient ownership and current transaction read scope are rechecked at the service boundary.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -22112,7 +22112,7 @@
       "post": {
         "operationId": "markAllMyNotificationsRead",
         "summary": "markAllMyNotificationsRead",
-        "description": "Idempotently marks only visible, caller-owned unread notifications as read.",
+        "description": "Idempotently marks only visible, caller-owned unread notifications as read. Recipient ownership and current transaction read scope are rechecked at the service boundary.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -22305,7 +22305,7 @@
       "post": {
         "operationId": "markMyNotificationRead",
         "summary": "markMyNotificationRead",
-        "description": "Idempotently marks one caller-owned notification within current read scope; otherwise 404.",
+        "description": "Idempotently marks one caller-owned notification within current read scope; otherwise 404. Recipient ownership and current transaction read scope are rechecked at the service boundary.",
         "x-implementation-status": "implemented-in-source",
         "security": [
           {
@@ -22507,7 +22507,7 @@
       "get": {
         "operationId": "listAuditLogs",
         "summary": "listAuditLogs",
-        "description": "Lists administrative audit events with actor/action/entity/date filters. Only audit.view users can access; detail values are redacted recursively.",
+        "description": "Lists administrative audit events with actor/action/entity/date filters. Only audit.view users can access; detail values are redacted recursively. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "audit.view",
         "security": [
@@ -22751,7 +22751,7 @@
       "get": {
         "operationId": "getAuditLog",
         "summary": "getAuditLog",
-        "description": "Returns one audit record; before/after values recursively redact passwords, tokens, contact data, credentials and file storage metadata.",
+        "description": "Returns one audit record; before/after values recursively redact passwords, tokens, contact data, credentials and file storage metadata. Re-evaluates current administrative grants and placement at the service boundary; global administrative grants require ALL scope.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "audit.view",
         "security": [

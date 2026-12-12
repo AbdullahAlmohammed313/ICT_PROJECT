@@ -1,3 +1,6 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
+import { requireAll } from '../../common/auth/admin-transaction.js';
+import type { StaffPrincipal } from '../../common/auth/principal.js';
 import { Injectable,NotFoundException } from '@nestjs/common';
 import { and,count,desc,eq,gte,ilike,lt,or } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -17,20 +20,24 @@ function redact(value:unknown,key=''):unknown{
 @Injectable()
 export class AuditService{
   constructor(private readonly db:DatabaseService){}
-  async list(q:AuditQueryDto){
+  async list(actor:StaffPrincipal,q:AuditQueryDto){
     const from=q.from?new Date(q.from):undefined,to=q.to?new Date(q.to):undefined;
     if((from&&to&&from>=to)||!Number.isFinite(from?.getTime()??0)||!Number.isFinite(to?.getTime()??0))throw new ApiException('AUDIT_FILTER_INVALID');
     const search=q.search?.trim(),pattern=search?'%'+search+'%':undefined;
     const where=and(q.actorId?eq(auditLogs.actorId,q.actorId):undefined,q.action?eq(auditLogs.action,q.action):undefined,q.entityType?eq(auditLogs.entityType,q.entityType):undefined,from?gte(auditLogs.createdAt,from):undefined,to?lt(auditLogs.createdAt,to):undefined,pattern?or(ilike(auditLogs.action,pattern),ilike(auditLogs.entityType,pattern),ilike(auditLogs.entityId,pattern),ilike(users.name,pattern)):undefined);
     return this.db.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'audit.view');
       const [{total}]=await tx.select({total:count()}).from(auditLogs).leftJoin(users,eq(auditLogs.actorId,users.id)).where(where);
       const rows=await tx.select({id:auditLogs.id,actorId:auditLogs.actorId,actorName:users.name,action:auditLogs.action,entityType:auditLogs.entityType,entityId:auditLogs.entityId,ipAddress:auditLogs.ipAddress,userAgent:auditLogs.userAgent,createdAt:auditLogs.createdAt}).from(auditLogs).leftJoin(users,eq(auditLogs.actorId,users.id)).where(where).orderBy(desc(auditLogs.createdAt),desc(auditLogs.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
-      return paginated(rows,q.page,q.pageSize,total);
+      return paginated(rows.map(r=>({...r,entityId:redact(r.entityId) as string|null})),q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
-  async detail(id:number){
-    const [row]=await this.db.db.select({id:auditLogs.id,actorId:auditLogs.actorId,actorName:users.name,action:auditLogs.action,entityType:auditLogs.entityType,entityId:auditLogs.entityId,ipAddress:auditLogs.ipAddress,userAgent:auditLogs.userAgent,before:auditLogs.before,after:auditLogs.after,createdAt:auditLogs.createdAt}).from(auditLogs).leftJoin(users,eq(auditLogs.actorId,users.id)).where(eq(auditLogs.id,id)).limit(1);
+  async detail(actor:StaffPrincipal,id:number){
+    return this.db.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'audit.view');
+    const [row]=await tx.select({id:auditLogs.id,actorId:auditLogs.actorId,actorName:users.name,action:auditLogs.action,entityType:auditLogs.entityType,entityId:auditLogs.entityId,ipAddress:auditLogs.ipAddress,userAgent:auditLogs.userAgent,before:auditLogs.before,after:auditLogs.after,createdAt:auditLogs.createdAt}).from(auditLogs).leftJoin(users,eq(auditLogs.actorId,users.id)).where(eq(auditLogs.id,id)).limit(1);
     if(!row)throw new NotFoundException();
     return {...row,entityId:redact(row.entityId,'entityId'),before:redact(row.before),after:redact(row.after)};
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
 }

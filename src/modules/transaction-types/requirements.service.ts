@@ -1,3 +1,4 @@
+import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,eq,inArray,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -11,10 +12,12 @@ const selection={documentTypeId:typeRequirements.documentTypeId,isMandatory:type
 export class RequirementsService {
   constructor(private readonly database:DatabaseService){}
   async list(actor:StaffPrincipal,id:string){
-    requireAll(actor,'type.manage');
-    const [type]=await this.database.db.select({id:transactionTypes.id}).from(transactionTypes).where(eq(transactionTypes.id,id)).limit(1);
+    return this.database.db.transaction(async tx=>{
+      requireAll(await loadTransactionActor(tx,actor),'type.manage');
+    const [type]=await tx.select({id:transactionTypes.id}).from(transactionTypes).where(eq(transactionTypes.id,id)).limit(1);
     if(!type)throw new NotFoundException();
-    return this.database.db.select(selection).from(typeRequirements).where(eq(typeRequirements.transactionTypeId,id)).orderBy(asc(typeRequirements.sortOrder),asc(typeRequirements.documentTypeId));
+    return tx.select(selection).from(typeRequirements).where(eq(typeRequirements.transactionTypeId,id)).orderBy(asc(typeRequirements.sortOrder),asc(typeRequirements.documentTypeId));
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async replace(actor:StaffPrincipal,id:string,items:RequirementDto[]){
     if(items.length>100||new Set(items.map(i=>i.documentTypeId)).size!==items.length)throw new ApiException('INVALID_REQUIREMENTS');
