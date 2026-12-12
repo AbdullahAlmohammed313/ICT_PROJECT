@@ -1,3 +1,4 @@
+import { CommunicationsModule } from './modules/communications/communications.module.js';
 import { ExternalModule } from './modules/external/external.module.js';
 import { PublicTrackingModule } from './modules/public-tracking/public-tracking.module.js';
 import { TransactionsModule } from './modules/transactions/transactions.module.js';
@@ -18,7 +19,7 @@ import { StaffAuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule, CitizensModule, OrganizationModule, TransactionTypesModule, DocumentsModule, RbacModule, TransactionsModule, PublicTrackingModule, ExternalModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule, CitizensModule, OrganizationModule, TransactionTypesModule, DocumentsModule, CommunicationsModule, RbacModule, TransactionsModule, PublicTrackingModule, ExternalModule],
   providers: [
     { provide: APP_PIPE, useFactory: () => new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false }, exceptionFactory: validationException }) },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.9",
-    "description": "P06 checkpoint 2: document requests and file workflow; communication and production readiness pending."
+    "version": "1.0.0-draft.10",
+    "description": "P06 checkpoint 3: manual communication history and outcome logging added; no provider delivery integration."
   },
   "servers": [
     {
@@ -19737,6 +19737,593 @@
         },
         "x-permission": "document.review"
       }
+    },
+    "/transactions/{id}/communications": {
+      "get": {
+        "operationId": "listCommunications",
+        "summary": "listCommunications",
+        "description": "Scoped contact-attempt history; contact snapshot only for users with full citizen-contact permission.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "transaction.view",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunicationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCommunication",
+        "summary": "createCommunication",
+        "description": "Manual call/WhatsApp/SMS/contact result. Opening WhatsApp does not prove delivery; staff records the observed result.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "communication.log",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommunication"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CommunicationRecord"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/{id}/communication-actions": {
+      "get": {
+        "operationId": "getCommunicationActions",
+        "summary": "getCommunicationActions",
+        "description": "Returns whether the actor may log contact and citizen phone/WhatsApp only with citizen.manage ALL and citizen.view_full ALL.",
+        "x-implementation-status": "implemented-in-source",
+        "x-permission": "transaction.view",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CommunicationActions"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -23283,6 +23870,174 @@
         "required": [
           "expectedLastEventAt",
           "decision"
+        ]
+      },
+      "CommunicationRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "PHONE",
+              "WHATSAPP",
+              "SMS",
+              "IN_PERSON",
+              "OTHER"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "REACHED",
+              "NO_ANSWER",
+              "WRONG_NUMBER",
+              "WHATSAPP_OPENED",
+              "MESSAGE_SENT",
+              "OTHER"
+            ]
+          },
+          "contactValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "outcome",
+          "contactValue",
+          "note",
+          "occurredAt",
+          "actorName"
+        ]
+      },
+      "CommunicationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommunicationRecord"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "message",
+          "pagination"
+        ]
+      },
+      "CommunicationActions": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "canLog": {
+            "type": "boolean"
+          },
+          "contacts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "phone": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "whatsapp": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "phone",
+              "whatsapp"
+            ]
+          }
+        },
+        "required": [
+          "canLog",
+          "contacts"
+        ]
+      },
+      "CreateCommunication": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "PHONE",
+              "WHATSAPP",
+              "SMS",
+              "IN_PERSON",
+              "OTHER"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "REACHED",
+              "NO_ANSWER",
+              "WRONG_NUMBER",
+              "WHATSAPP_OPENED",
+              "MESSAGE_SENT",
+              "OTHER"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "channel",
+          "outcome"
         ]
       }
     }

@@ -1,6 +1,6 @@
 # P04 partial contract — 1.0.0-draft.5
 
-Canonical source: openapi.v1.json. SHA-256: c0d51baf2f0bd364ba5ec2360aa58822584ad35896f50cdcf135be66ca98befb
+Canonical source: openapi.v1.json. SHA-256: 5ae65126f6c4f9b7150bb86c9f94129bc73334b2267d30e1c9e249863d3e4a6d
 Baseline backend commit: 11686903123c4fb99814f92f69ea8fbe557d714b
 Health, auth facade, account status and citizen CRUD operations implemented in source; no runtime verification. Other operations remain proposed, not deployed. P04/P05 freeze resource permissions and command policy before implementation. Do not build from raw DB rows. Use server-generated UUIDs, UTC timestamps, decimal string event/assignment IDs, one-based pagination, 404 for out-of-scope records, 409 for stale expectedLastEventAt. No sensitive fields in general lists. No charts. No fixture data in production. The RBAC matrix is extracted from actual seed SQL, not hardcoded authorization; P03 reads database grants. ERD v0.2 and SQL invariants take precedence: ten statuses, five system roles, department head/directorate manager reopen grants differ from older brief (owner policy decision pending); do not change seeds here. Fixtures are synthetic DTO examples only; insert through guarded test seed in P04/P05 with real business invariants, never directly into production DB.
 
@@ -23,3 +23,5 @@ Receipt reissue/revoke, exact event type filter and paginated visits added.
 Draft.8: public tracking and external movement. Finite tracking-token expiry required; no raw token in URLs of API calls. No runtime verification.
 
 Draft.9: document request, scoped upload link, public/staff multipart upload, review, paginated upload history and authenticated binary download.
+
+Draft.10: scoped manual communications list/actions/log API, channel/outcome validation and private contact snapshots. No WhatsApp provider send/delivery integration.

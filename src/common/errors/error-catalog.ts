@@ -45,6 +45,7 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  INVALID_COMMUNICATION_OUTCOME: {status:422,message:'نتيجة التواصل لا تتوافق مع قناة التواصل المختارة.'},
   DOCUMENT_STORAGE_UNAVAILABLE: {status:503,message:'التخزين الخاص للوثائق غير متاح حالياً.'},
   DOCUMENT_SCAN_UNAVAILABLE: {status:503,message:'خدمة فحص سلامة الملفات غير متاحة. لم تُقبل الوثيقة.'},
   DOCUMENT_SCAN_BLOCKED: {status:422,message:'لم يجتز الملف فحص السلامة. يرجى اختيار ملف آمن.'},
