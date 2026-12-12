@@ -40,5 +40,5 @@
 - P04 permission/seed migration and all database migrations remain unapplied in this execution. No live DB changes.
 - No tests/builds/E2E or manual acceptance were run by the agent, per instruction that the owner performs hands-on testing. Static syntax/import/contract/Git checks only. P06 source coverage is present, but acceptance remains pending.
 ## P07 initial inventory
-- Frontend dashboard/reports/notifications/settings/audit pages are still title-only placeholders.
-- Backend notifications/settings/audit/reports modules and API routes are absent; their base database tables and RBAC permissions already exist. P07 must implement these against existing schema before adding any migration.
+- At the initial P07 inventory, dashboard/reports/notifications/settings/audit frontend pages were title-only placeholders. P07 checkpoint 1 has since implemented the settings page and backend settings API; dashboard/reports/notifications/audit remain pending.
+- Backend notifications/audit/reports modules and API routes are still absent; their base database tables and RBAC permissions already exist. P07 should implement them against the existing schema before adding any migration.

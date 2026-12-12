@@ -45,6 +45,9 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  SETTING_NOT_FOUND: {status:404,message:'الإعداد المطلوب غير معروف أو غير متاح.'},
+  SETTING_VALUE_INVALID: {status:422,message:'قيمة الإعداد خارج الحدود المسموح بها.'},
+  TRACKING_POLICY_REQUIRED: {status:503,message:'يجب ضبط مدة صلاحية رابط التتبع قبل إصدار رمز QR.'},
   INVALID_COMMUNICATION_OUTCOME: {status:422,message:'نتيجة التواصل لا تتوافق مع قناة التواصل المختارة.'},
   DOCUMENT_STORAGE_UNAVAILABLE: {status:503,message:'التخزين الخاص للوثائق غير متاح حالياً.'},
   DOCUMENT_SCAN_UNAVAILABLE: {status:503,message:'خدمة فحص سلامة الملفات غير متاحة. لم تُقبل الوثيقة.'},

@@ -31,8 +31,8 @@ export class TransactionReceiptService{
       if(issue){
         const [policy]=await tx.select({value:settings.value}).from(settings).where(eq(settings.key,'access_token.tracking_ttl_days')).limit(1);
         const ttl=policy?.value;
-        if(ttl!==undefined&&ttl!==null&&(typeof ttl!=='number'||!Number.isSafeInteger(ttl)||ttl<1||ttl>3650))throw new ApiException('TRACKING_POLICY_INVALID');
-        const raw=randomBytes(32),expiresAt=typeof ttl==='number'?new Date(at.getTime()+ttl*86400000):null;
+        if(typeof ttl!=='number'||!Number.isSafeInteger(ttl)||ttl<1||ttl>3650)throw new ApiException('TRACKING_POLICY_REQUIRED');
+        const raw=randomBytes(32),expiresAt=new Date(at.getTime()+ttl*86400000);
         await tx.insert(citizenAccessTokens).values({purpose:'TRACKING',transactionId:id,citizenId:t.citizenId,tokenHash:createHash('sha256').update(raw).digest(),issuedBy:actor.id,issuedAt:at,expiresAt});
         await tx.insert(transactionEvents).values({...common,type:'ACCESS_TOKEN_ISSUED'});
         receipt={trackingToken:raw.toString('base64url'),expiresAt};
