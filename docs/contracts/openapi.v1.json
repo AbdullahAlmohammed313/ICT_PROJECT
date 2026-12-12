@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.5",
-    "description": "P04 checkpoint master data, citizen history and staff auth in source; requirement removal needs runtime grant. Other operations planned. Runtime verification pending."
+    "version": "1.0.0-draft.6",
+    "description": "P05 checkpoint: live registration and scoped reads; lifecycle commands planned except those explicitly marked. Runtime verification pending."
   },
   "servers": [
     {
@@ -7506,7 +7506,7 @@
         "operationId": "listTransactions",
         "summary": "listTransactions",
         "description": "",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.view",
         "security": [
           {
@@ -7728,6 +7728,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -7771,8 +7781,8 @@
       "post": {
         "operationId": "createTransaction",
         "summary": "createTransaction",
-        "description": "Server derives trackingNo, initial department, status, creator and time; daily-limit policy pending D02.",
-        "x-implementation-status": "planned",
+        "description": "transaction.create ALL and access_token.issue ALL; active single-window source, active destination; configured daily limits required, transactional counters and events, one-time receipt token. Public tracking endpoint remains P06.",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.create",
         "security": [
           {
@@ -7800,7 +7810,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/TransactionDetail"
+                      "$ref": "#/components/schemas/CreatedTransaction"
                     },
                     "message": {
                       "type": "string"
@@ -7956,6 +7966,25 @@
                 "description": "معرّف تتبع الخطأ"
               }
             }
+          },
+          "503": {
+            "description": "الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
           }
         }
       }
@@ -7965,7 +7994,7 @@
         "operationId": "listInbox",
         "summary": "listInbox",
         "description": "",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.view",
         "security": [
           {
@@ -8184,6 +8213,16 @@
                   "format": "uuid"
                 },
                 "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           },
@@ -8233,7 +8272,7 @@
         "operationId": "listMyTransactions",
         "summary": "listMyTransactions",
         "description": "",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.view",
         "security": [
           {
@@ -8455,6 +8494,16 @@
               }
             }
           },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
             "content": {
@@ -8501,7 +8550,7 @@
         "operationId": "getTransaction",
         "summary": "getTransaction",
         "description": "",
-        "x-implementation-status": "planned",
+        "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.view",
         "security": [
           {
@@ -8635,6 +8684,16 @@
                   "format": "uuid"
                 },
                 "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           },
@@ -12031,6 +12090,622 @@
           }
         }
       }
+    },
+    "/transactions/options/types": {
+      "get": {
+        "operationId": "listTransactionTypeOptions",
+        "summary": "listTransactionTypeOptions",
+        "description": "Authenticated transaction.create or transaction.view. Minimal organization catalog fields only.",
+        "x-implementation-status": "implemented-in-source",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Scoped search"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionTypeOptionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/options/departments": {
+      "get": {
+        "operationId": "listTransactionDepartmentOptions",
+        "summary": "listTransactionDepartmentOptions",
+        "description": "Authenticated transaction.create or transaction.view. Minimal organization catalog fields only.",
+        "x-implementation-status": "implemented-in-source",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Scoped search"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepartmentOptionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions/options/assignees": {
+      "get": {
+        "operationId": "listTransactionAssigneeOptions",
+        "summary": "listTransactionAssigneeOptions",
+        "description": "transaction.create ALL; only active employees in an active initial department of an active transaction type.",
+        "x-implementation-status": "implemented-in-source",
+        "security": [
+          {
+            "staffSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "One-based page"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Scoped search"
+          },
+          {
+            "name": "departmentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "تم تنفيذ الطلب بنجاح",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssigneeOptionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "الطلب غير صالح. يرجى مراجعة البيانات المدخلة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "401": {
+            "description": "انتهت الجلسة أو لم يتم تسجيل الدخول.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "403": {
+            "description": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "404": {
+            "description": "السجل المطلوب غير موجود أو غير متاح لك.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "409": {
+            "description": "تغيّرت البيانات أو يوجد تعارض. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "422": {
+            "description": "يرجى تصحيح الحقول المطلوبة.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "تم تجاوز عدد الطلبات المسموح. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          },
+          "500": {
+            "description": "حدث خطأ داخلي. يرجى المحاولة لاحقاً.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "معرّف تتبع الخطأ"
+              }
+            }
+          }
+        },
+        "x-permission": "transaction.create"
+      }
     }
   },
   "components": {
@@ -13043,12 +13718,14 @@
           },
           "subject": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 300
           },
           "description": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 5000
               },
               {
                 "type": "null"
@@ -13069,7 +13746,9 @@
           "limitOverrideReason": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
               },
               {
                 "type": "null"
@@ -13888,6 +14567,187 @@
           "pageSize",
           "total",
           "totalPages"
+        ]
+      },
+      "CreatedTransaction": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "transaction": {
+            "$ref": "#/components/schemas/TransactionDetail"
+          },
+          "receipt": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "trackingToken": {
+                "type": "string",
+                "writeOnly": false,
+                "description": "Sensitive one-time token; never log or persist in client cache."
+              },
+              "expiresAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "trackingToken",
+              "expiresAt"
+            ]
+          }
+        },
+        "required": [
+          "transaction",
+          "receipt"
+        ]
+      },
+      "TransactionTypeOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "initialDepartmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetDays": {
+            "type": "integer"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "initialDepartmentId",
+          "targetDays",
+          "isActive"
+        ]
+      },
+      "TransactionTypeOptionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionTypeOption"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "message",
+          "pagination"
+        ]
+      },
+      "DepartmentOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isActive"
+        ]
+      },
+      "DepartmentOptionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepartmentOption"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "message",
+          "pagination"
+        ]
+      },
+      "AssigneeOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "departmentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "departmentId"
+        ]
+      },
+      "AssigneeOptionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssigneeOption"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "message",
+          "pagination"
         ]
       }
     }

@@ -1,3 +1,4 @@
+import { TransactionsModule } from './modules/transactions/transactions.module.js';
 import { RbacModule } from './modules/rbac/rbac.module.js';
 import { OrganizationModule } from './modules/organization/organization.module.js';
 import { TransactionTypesModule } from './modules/transaction-types/transaction-types.module.js';
@@ -15,7 +16,7 @@ import { StaffAuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule, CitizensModule, OrganizationModule, TransactionTypesModule, DocumentsModule, RbacModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }), DatabaseModule, HealthModule, StaffAuthModule, UsersModule, CitizensModule, OrganizationModule, TransactionTypesModule, DocumentsModule, RbacModule, TransactionsModule],
   providers: [
     { provide: APP_PIPE, useFactory: () => new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true, validationError: { target: false, value: false }, exceptionFactory: validationException }) },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

@@ -45,6 +45,11 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  REGISTRATION_WINDOW_REQUIRED: { status:409,message:'يجب تسجيل المعاملة من النافذة الواحدة الفعالة.' },
+  INVALID_SUBMITTER: { status:422,message:'يجب أن يكون مقدم المعاملة مختلفاً عن صاحبها.' },
+  DAILY_POLICY_REQUIRED: { status:503,message:'لم تُضبط سياسة الحد اليومي للمعاملات بعد. يرجى التواصل مع مدير النظام.' },
+  OVERRIDE_NOT_REQUIRED: { status:422,message:'لم يتم تجاوز الحد اليومي، فلا حاجة للاستثناء.' },
+  TRACKING_POLICY_INVALID: { status:503,message:'إعداد صلاحية رمز التتبع غير صالح.' },
   INVALID_REQUIREMENTS: { status: 422, message: 'قائمة الوثائق المطلوبة غير صالحة أو تحتوي على تكرار.' },
   REQUIREMENT_DELETE_UNAVAILABLE: { status: 503, message: 'إزالة متطلبات الوثائق تحتاج تفعيل صلاحية قاعدة البيانات المخصصة.' },
   INVALID_GRANTS: { status: 422, message: 'الصلاحيات المحددة غير صالحة أو لا تتوافق مع نطاق الدور.' },

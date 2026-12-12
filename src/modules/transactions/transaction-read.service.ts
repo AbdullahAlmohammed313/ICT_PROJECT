@@ -1,0 +1,39 @@
+import { Injectable,NotFoundException,UnprocessableEntityException } from '@nestjs/common';
+import { and,asc,count,desc,eq,gte,lt,or,sql,type SQL } from 'drizzle-orm';
+import { DatabaseService } from '../../database/database.service.js';
+import { citizens,departments,transactionTypes,transactions,users } from '../../database/schema/index.js';
+import { transactionReadScope,canViewCitizenPrivate } from '../../common/auth/scope.js';
+import type { StaffPrincipal } from '../../common/auth/principal.js';
+import type { AdminTx } from '../../common/auth/admin-transaction.js';
+import { paginated } from '../../common/http/api-response.js';
+import type { TransactionQueryDto } from './dto/transaction-query.dto.js';
+import { normalizeDigits,normalizeName,normalizePhone } from '../citizens/citizen-normalization.js';
+const summary={id:transactions.id,trackingNo:transactions.trackingNo,citizen:{id:citizens.id,fullName:citizens.fullName},type:{id:transactionTypes.id,name:transactionTypes.name},subject:transactions.subject,status:transactions.status,currentDepartment:{id:departments.id,name:departments.name},currentUser:{id:users.id,name:users.name},createdAt:transactions.createdAt,closedAt:transactions.closedAt,targetDays:transactions.targetDays,lastEventAt:transactions.lastEventAt};
+const detail={...summary,description:transactions.description,submitterCitizenId:transactions.submitterCitizenId,reopenCount:transactions.reopenCount,closeReason:transactions.closeReason};
+export const detailQuery=(db:AdminTx,id:string,scope?:SQL)=>db.select(detail).from(transactions).innerJoin(citizens,eq(citizens.id,transactions.citizenId)).innerJoin(transactionTypes,eq(transactionTypes.id,transactions.typeId)).leftJoin(departments,eq(departments.id,transactions.currentDepartmentId)).leftJoin(users,eq(users.id,transactions.currentUserId)).where(and(eq(transactions.id,id),scope)).limit(1);
+@Injectable()
+export class TransactionReadService{
+  constructor(private readonly database:DatabaseService){}
+  async list(actor:StaffPrincipal,q:TransactionQueryDto,mode:'all'|'inbox'|'mine'='all'){
+    const search=q.search?.trim();const from=q.createdFrom?new Date(q.createdFrom):null,to=q.createdTo?new Date(q.createdTo):null;
+    if((q.createdFrom&&!/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(q.createdFrom))||(q.createdTo&&!/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(q.createdTo))||(from&&!Number.isFinite(from.getTime()))||(to&&!Number.isFinite(to.getTime()))||(from&&to&&from>=to))throw new UnprocessableEntityException();
+    const holder=or(eq(transactions.currentUserId,actor.id),sql`(${transactions.currentUserId} is null and exists(select 1 from ${departments} where ${departments.id}=${transactions.currentDepartmentId} and ${departments.headUserId}=${actor.id}))`);
+    const where=and(transactionReadScope(actor),
+      mode==='inbox'?and(eq(transactions.status,'TRANSFERRED'),holder):mode==='mine'?eq(transactions.currentUserId,actor.id):undefined,
+      q.status?eq(transactions.status,q.status):undefined,q.typeId?eq(transactions.typeId,q.typeId):undefined,q.departmentId?eq(transactions.currentDepartmentId,q.departmentId):undefined,q.userId?eq(transactions.currentUserId,q.userId):undefined,from?gte(transactions.createdAt,from):undefined,to?lt(transactions.createdAt,to):undefined,
+      search?or(sql`strpos(lower(${transactions.trackingNo}),lower(${search}))>0`,sql`strpos(${transactions.subject},${search})>0`,sql`strpos(${citizens.fullNameNormalized},${normalizeName(search)})>0`,...(canViewCitizenPrivate(actor)?[eq(citizens.nationalId,normalizeDigits(search)),eq(citizens.phone,normalizePhone(search)),eq(citizens.whatsappPhone,normalizePhone(search))]:[])):undefined);
+    const order=q.sort==='createdAt'?asc(transactions.createdAt):q.sort==='trackingNo'?asc(transactions.trackingNo):q.sort==='-trackingNo'?desc(transactions.trackingNo):desc(transactions.createdAt);
+    return this.database.db.transaction(async tx=>{
+      const [{total}]=await tx.select({total:count()}).from(transactions).innerJoin(citizens,eq(citizens.id,transactions.citizenId)).where(where);
+      const data=await tx.select(summary).from(transactions).innerJoin(citizens,eq(citizens.id,transactions.citizenId)).innerJoin(transactionTypes,eq(transactionTypes.id,transactions.typeId)).leftJoin(departments,eq(departments.id,transactions.currentDepartmentId)).leftJoin(users,eq(users.id,transactions.currentUserId)).where(where).orderBy(order,asc(transactions.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
+      return paginated(data,q.page,q.pageSize,total);
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
+  }
+  async get(actor:StaffPrincipal,id:string){
+    return this.database.db.transaction(async tx=>{
+      const [row]=await detailQuery(tx,id,transactionReadScope(actor));
+      if(!row)throw new NotFoundException();
+      return row;
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
+  }
+}
