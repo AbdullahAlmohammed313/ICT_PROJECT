@@ -33,7 +33,7 @@ export class RequirementsService {
         if(!result.rows[0]?.allowed)throw new ApiException('REQUIREMENT_DELETE_UNAVAILABLE');
         await tx.delete(typeRequirements).where(and(eq(typeRequirements.transactionTypeId,id),inArray(typeRequirements.documentTypeId,remove)));
       }
-      for(const item of items)await tx.insert(typeRequirements).values({transactionTypeId:id,...item}).onConflictDoUpdate({target:[typeRequirements.transactionTypeId,typeRequirements.documentTypeId],set:{isMandatory:item.isMandatory,notes:item.notes,sortOrder:item.sortOrder}});
+      for(const item of items)await tx.insert(typeRequirements).values({transactionTypeId:id,documentTypeId:item.documentTypeId,isMandatory:item.isMandatory,notes:item.notes,sortOrder:item.sortOrder}).onConflictDoUpdate({target:[typeRequirements.transactionTypeId,typeRequirements.documentTypeId],set:{isMandatory:item.isMandatory,notes:item.notes,sortOrder:item.sortOrder}});
       await tx.insert(auditLogs).values({actorId:actor.id,action:'transaction-type.requirements',entityType:'transaction-type',entityId:id,before:old,after:items});
       return tx.select(selection).from(typeRequirements).where(eq(typeRequirements.transactionTypeId,id)).orderBy(asc(typeRequirements.sortOrder),asc(typeRequirements.documentTypeId));
     });

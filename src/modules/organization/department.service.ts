@@ -64,7 +64,7 @@ export class DepartmentService {
       const [old]=await tx.select(selection).from(departments).where(eq(departments.id,id)).for('update');
       if(!old)throw new NotFoundException();
       if(!Object.keys(dto).some(k=>dto[k as keyof UpdateDepartmentDto]!==undefined))return old;
-      const patch=Object.fromEntries(Object.entries(dto).filter(([,v])=>v!==undefined)) as UpdateDepartmentDto;
+      const patch={...(dto.name!==undefined?{name:dto.name}:{}),...(dto.directorateId!==undefined?{directorateId:dto.directorateId}:{}),...(dto.headUserId!==undefined?{headUserId:dto.headUserId}:{}),...(dto.isSingleWindow!==undefined?{isSingleWindow:dto.isSingleWindow}:{}),...(dto.isActive!==undefined?{isActive:dto.isActive}:{})};
       await this.validate(tx,id,{...old,...patch},old);
       const [row]=await tx.update(departments).set({...patch,updatedAt:new Date()}).where(eq(departments.id,id)).returning(selection);
       await tx.insert(auditLogs).values({actorId:actor.id,action:'department.update',entityType:'department',entityId:id,before:old,after:row});

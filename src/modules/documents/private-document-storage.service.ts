@@ -45,7 +45,7 @@ export class PrivateDocumentStorageService{
       try{await execute(scanner,['--no-summary','--alert-encrypted=yes','--alert-exceeds-max=yes','--',target],{shell:false,timeout:30000,maxBuffer:16384,windowsHide:true})}
       catch(e){if((e as {code?:number}).code===1)throw new ApiException('DOCUMENT_SCAN_BLOCKED');throw new ApiException('DOCUMENT_SCAN_UNAVAILABLE')}
       finally{this.scans--}
-      const originalFilename=basename(file.originalname.replace(/\\/g,'/')).replace(/[\u0000-\u001f\u007f]/g,'').slice(0,200)||'document';
+      const originalFilename=Array.from(basename(file.originalname.replace(/\\/g,'/'))).filter(char=>{const code=char.charCodeAt(0);return code>=32&&code!==127}).join('').slice(0,200)||'document';
       return {key,mimeType,sizeBytes:file.size,sha256:createHash('sha256').update(file.buffer).digest('hex'),originalFilename};
     }catch(e){if(created)await unlink(target).catch(()=>{});if(e instanceof ApiException)throw e;throw new ApiException('DOCUMENT_STORAGE_UNAVAILABLE')}
   }

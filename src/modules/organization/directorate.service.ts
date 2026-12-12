@@ -51,7 +51,7 @@ export class DirectorateService {
       const [old]=await tx.select(selection).from(directorates).where(eq(directorates.id,id)).for('update');
       if(!old)throw new NotFoundException();
       if(!Object.keys(dto).some(k=>dto[k as keyof UpdateDirectorateDto]!==undefined))return old;
-      const patch=Object.fromEntries(Object.entries(dto).filter(([,v])=>v!==undefined)) as UpdateDirectorateDto;
+      const patch={...(dto.name!==undefined?{name:dto.name}:{}),...(dto.isActive!==undefined?{isActive:dto.isActive}:{})};
       await this.validate(tx,id,{...old,...patch},old);
       const [row]=await tx.update(directorates).set({...patch,updatedAt:new Date()}).where(eq(directorates.id,id)).returning(selection);
       await tx.insert(auditLogs).values({actorId:actor.id,action:'directorate.update',entityType:'directorate',entityId:id,before:old,after:row});

@@ -48,7 +48,7 @@ export class TransactionTypeService {
       const [old]=await tx.select(selection).from(transactionTypes).where(eq(transactionTypes.id,id)).for('update');
       if(!old)throw new NotFoundException();
       if(!Object.keys(dto).some(k=>dto[k as keyof UpdateTransactionTypeDto]!==undefined))return old;
-      const patch=Object.fromEntries(Object.entries(dto).filter(([,v])=>v!==undefined)) as UpdateTransactionTypeDto;
+      const patch={...(dto.name!==undefined?{name:dto.name}:{}),...(dto.description!==undefined?{description:dto.description}:{}),...(dto.targetDays!==undefined?{targetDays:dto.targetDays}:{}),...(dto.initialDepartmentId!==undefined?{initialDepartmentId:dto.initialDepartmentId}:{}),...(dto.isActive!==undefined?{isActive:dto.isActive}:{})};
       await this.validate(tx,id,{...old,...patch},old);
       const [row]=await tx.update(transactionTypes).set({...patch,updatedAt:new Date()}).where(eq(transactionTypes.id,id)).returning(selection);
       await tx.insert(auditLogs).values({actorId:actor.id,action:'transaction-type.update',entityType:'transaction-type',entityId:id,before:old,after:row});

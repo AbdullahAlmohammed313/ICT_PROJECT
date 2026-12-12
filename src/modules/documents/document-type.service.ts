@@ -50,7 +50,7 @@ export class DocumentTypeService {
       const [old]=await tx.select(selection).from(documentTypes).where(eq(documentTypes.id,id)).for('update');
       if(!old)throw new NotFoundException();
       if(!Object.keys(dto).some(k=>dto[k as keyof UpdateDocumentTypeDto]!==undefined))return old;
-      const patch=Object.fromEntries(Object.entries(dto).filter(([,v])=>v!==undefined)) as UpdateDocumentTypeDto;
+      const patch={...(dto.name!==undefined?{name:dto.name}:{}),...(dto.description!==undefined?{description:dto.description}:{}),...(dto.allowedMimeTypes!==undefined?{allowedMimeTypes:dto.allowedMimeTypes}:{}),...(dto.maxSizeBytes!==undefined?{maxSizeBytes:dto.maxSizeBytes}:{}),...(dto.isActive!==undefined?{isActive:dto.isActive}:{})};
       await this.validate(tx,id,{...old,...patch},old);
       const [row]=await tx.update(documentTypes).set({...patch,updatedAt:new Date()}).where(eq(documentTypes.id,id)).returning(selection);
       await tx.insert(auditLogs).values({actorId:actor.id,action:'document-type.update',entityType:'document-type',entityId:id,before:old,after:row});

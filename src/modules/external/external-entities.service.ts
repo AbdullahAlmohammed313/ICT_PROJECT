@@ -52,7 +52,7 @@ export class ExternalEntitiesService{
         const [open]=await tx.select({id:externalTransfers.id}).from(externalTransfers).where(and(eq(externalTransfers.externalEntityId,id),isNull(externalTransfers.returnedAt))).limit(1);
         if(open)throw new ApiException('ACTIVE_DEPENDENCIES');
       }
-      const [row]=await tx.update(externalEntities).set({...dto,updatedAt:new Date()}).where(eq(externalEntities.id,id)).returning(selection);
+      const [row]=await tx.update(externalEntities).set({name:dto.name,kind:dto.kind,contactInfo:dto.contactInfo,isActive:dto.isActive,updatedAt:new Date()}).where(eq(externalEntities.id,id)).returning(selection);
       await tx.insert(auditLogs).values({actorId:actor.id,action:'external-entity.update',entityType:'external-entity',entityId:id,before:old,after:row});return row;
     });}catch(e){databaseConflict(e)}
   }
