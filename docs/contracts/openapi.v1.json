@@ -20136,7 +20136,7 @@
       "get": {
         "operationId": "getCommunicationActions",
         "summary": "getCommunicationActions",
-        "description": "Returns whether the actor may log contact and citizen phone/WhatsApp only with citizen.manage ALL and citizen.view_full ALL.",
+        "description": "Returns whether the actor may log contact and citizen phone/WhatsApp only when communication.log is granted for this transaction current scope; never returns national ID or the full citizen profile.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "transaction.view",
         "security": [
@@ -23387,6 +23387,9 @@
           },
           "canDownload": {
             "type": "boolean"
+          },
+          "transactionTypeName": {
+            "type": "string"
           }
         },
         "required": [
@@ -23403,7 +23406,8 @@
           "items",
           "canManage",
           "canReview",
-          "canDownload"
+          "canDownload",
+          "transactionTypeName"
         ]
       },
       "DocumentRequestOption": {

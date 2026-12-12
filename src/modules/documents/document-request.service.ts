@@ -2,7 +2,7 @@ import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common'
 import { and,asc,count,desc,eq,inArray,isNull,sql } from 'drizzle-orm';
 import { randomBytes,createHash } from 'node:crypto';
 import { DatabaseService } from '../../database/database.service.js';
-import { auditLogs,citizenAccessTokens,documentRequests,documentTypes,requestedDocuments,settings,statusIntervals,transactionEvents,transactions,typeRequirements } from '../../database/schema/index.js';
+import { auditLogs,citizenAccessTokens,documentRequests,documentTypes,requestedDocuments,settings,statusIntervals,transactionEvents,transactionTypes,transactions,typeRequirements } from '../../database/schema/index.js';
 import { transactionReadScope,transactionCurrentScope } from '../../common/auth/scope.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import type { AdminTx } from '../../common/auth/admin-transaction.js';
@@ -29,7 +29,7 @@ export class DocumentRequestService{
   }
   async detail(a:StaffPrincipal,id:string){
     return this.database.db.transaction(async tx=>{
-      const [r]=await tx.select({...requestFields,lastEventAt:transactions.lastEventAt,transactionStatus:transactions.status}).from(documentRequests).innerJoin(transactions,eq(documentRequests.transactionId,transactions.id)).where(and(eq(documentRequests.id,id),transactionReadScope(a))).limit(1);
+      const [r]=await tx.select({...requestFields,lastEventAt:transactions.lastEventAt,transactionStatus:transactions.status,transactionTypeName:transactionTypes.name}).from(documentRequests).innerJoin(transactions,eq(documentRequests.transactionId,transactions.id)).innerJoin(transactionTypes,eq(transactions.typeId,transactionTypes.id)).where(and(eq(documentRequests.id,id),transactionReadScope(a))).limit(1);
       if(!r)throw new NotFoundException();
       const items=await tx.select({...itemFields,allowedMimeTypes:documentTypes.allowedMimeTypes,maxSizeBytes:documentTypes.maxSizeBytes}).from(requestedDocuments).leftJoin(documentTypes,eq(requestedDocuments.documentTypeId,documentTypes.id)).where(eq(requestedDocuments.requestId,id)).orderBy(asc(requestedDocuments.id));
       const canManage=await this.canManage(tx,a,r.transactionId);
