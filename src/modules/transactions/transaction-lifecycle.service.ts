@@ -10,6 +10,7 @@ import { ApiException } from '../../common/errors/api-exception.js';
 import { databaseConflict } from '../../common/errors/database-conflict.js';
 import { loadTransactionActor } from './transaction-actor.js';
 import { detailQuery } from './transaction-read.service.js';
+import { createTransactionNotification } from '../notifications/notification-writer.js';
 import type { VersionDto } from './dto/transaction-command.dto.js';
 export const actionPermissions={
   receive:'transaction.receive',assign:'transaction.assign',redirect:'transaction.redirect','finish-and-transfer':'transaction.transfer',return:'transaction.transfer','wait-citizen':'transaction.change_status',resume:'transaction.change_status',close:'transaction.complete',reject:'transaction.reject',cancel:'transaction.cancel',reopen:'transaction.reopen',notes:'transaction.add_note'
@@ -111,6 +112,7 @@ export class TransactionLifecycleService{
       }else if(action==='assign'){
         const dest=await this.destination(tx,t.currentDepartmentId!,input.userId!);
         const e=await event('ASSIGNED','TRANSFERRED',note,dest.id,dest.userId);
+        await createTransactionNotification(tx,{recipientUserId:dest.userId,type:'transaction.assigned',transactionId:id,eventId:e,trackingNo:t.trackingNo});
         await assign(dest.userId!,e);patch={...patch,currentUserId:dest.userId};
       }else if(['redirect','finish-and-transfer','return'].includes(action)){
         let dept=input.departmentId??undefined;
@@ -122,6 +124,7 @@ export class TransactionLifecycleService{
         if(action==='redirect'&&a.permissions.find(g=>g.code===actionPermissions.redirect)?.scope==='DIRECTORATE'&&dest.directorate!==a.directorateId)throw new ForbiddenException();
         if(dest.id===t.currentDepartmentId&&dest.userId===t.currentUserId)invalid();
         const e=await event(action==='redirect'?'REDIRECTED':'TRANSFERRED','TRANSFERRED',note,dest.id,dest.userId);
+        await createTransactionNotification(tx,{recipientUserId:dest.userId??dest.head,type:dest.userId?'transaction.transferred':'transaction.awaiting_assignment',transactionId:id,eventId:e,trackingNo:t.trackingNo});
         await endAssignment(e);
         if(dest.id!==t.currentDepartmentId){await endVisit(e);await visit(dest.id,e)}
         if(dest.userId)await assign(dest.userId,e);
@@ -136,6 +139,7 @@ export class TransactionLifecycleService{
         const scope=a.permissions.find(g=>g.code===actionPermissions.reopen)!.scope;
         if((scope==='DEPARTMENT'&&dest.id!==a.departmentId)||(scope==='DIRECTORATE'&&dest.directorate!==a.directorateId))throw new ForbiddenException();
         const e=await event('REOPENED','REOPENED_REVIEW',input.reason!,dest.id,dest.userId);
+        await createTransactionNotification(tx,{recipientUserId:dest.userId??dest.head,type:'transaction.reopened',transactionId:id,eventId:e,trackingNo:t.trackingNo});
         await visit(dest.id,e);await assign(dest.userId!,e,true);await switchStatus('REOPENED_REVIEW',e);
         patch={...patch,status:'REOPENED_REVIEW',currentDepartmentId:dest.id,currentUserId:dest.userId,closedAt:null,closedBy:null,closedDepartmentId:null,closeReason:null,reopenCount:t.reopenCount+1};
       }else if(action==='notes'){await event('NOTE_ADDED',null,input.note!)}

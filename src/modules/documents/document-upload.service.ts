@@ -11,6 +11,7 @@ import { transactionReadScope,transactionCurrentScope } from '../../common/auth/
 import { ApiException } from '../../common/errors/api-exception.js';
 import { databaseConflict } from '../../common/errors/database-conflict.js';
 import { loadTransactionActor } from '../transactions/transaction-actor.js';
+import { createTransactionNotification } from '../notifications/notification-writer.js';
 import { PrivateDocumentStorageService,type IncomingFile,type StoredFile,MAX_UPLOAD_BYTES } from './private-document-storage.service.js';
 import type { ReviewDocumentDto } from './dto/document-upload.dto.js';
 type Actor={staff:StaffPrincipal}|{token:string};
@@ -68,6 +69,7 @@ export class DocumentUploadService{
         const ready=items.filter(i=>i.mandatory).every(i=>i.status==='UPLOADED'||i.status==='ACCEPTED');
         const status=ready?'DOCUMENTS_REVIEW':'WAITING_CITIZEN';
         const [e]=await tx.insert(transactionEvents).values({transactionId:t.id,type:'DOCUMENT_UPLOADED',actorType:access?'CITIZEN':'USER',actorUserId:a?.id??null,actorDepartmentId:a?.departmentId??null,actorAccessTokenId:access?.id??null,fromStatus:t.status,toStatus:status,occurredAt:at,details:{documentRequestId:request.id,documentUploadId:upload.id}}).returning({id:transactionEvents.id});
+        if(ready&&access)await createTransactionNotification(tx,{recipientUserId:t.currentUserId,type:'documents.review_required',transactionId:t.id,eventId:e.id,trackingNo:t.trackingNo});
         if(ready){await tx.update(statusIntervals).set({endedAt:at,endEventId:e.id}).where(and(eq(statusIntervals.transactionId,t.id),isNull(statusIntervals.endedAt)));await tx.insert(statusIntervals).values({transactionId:t.id,status,startedAt:at,startEventId:e.id})}
         await tx.update(documentRequests).set({status:ready?'SUBMITTED':'PARTIALLY_SUBMITTED'}).where(eq(documentRequests.id,request.id));
         await tx.update(transactions).set({status,lastEventAt:at,updatedAt:at}).where(eq(transactions.id,t.id));

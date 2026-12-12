@@ -9,6 +9,7 @@ import { ApiException } from '../../common/errors/api-exception.js';
 import { databaseConflict } from '../../common/errors/database-conflict.js';
 import type { CreateTransactionDto } from './dto/create-transaction.dto.js';
 import { detailQuery } from './transaction-read.service.js';
+import { createTransactionNotification } from '../notifications/notification-writer.js';
 
 @Injectable()
 export class TransactionCreateService{
@@ -56,14 +57,14 @@ export class TransactionCreateService{
       const common={transactionId:row.id,actorType:'USER' as const,actorUserId:actor.id,actorDepartmentId:staff.dept,occurredAt:at};
       const [created]=await tx.insert(transactionEvents).values({...common,type:'CREATED',toStatus:'NEW'}).returning({id:transactionEvents.id});
       const [transferred]=await tx.insert(transactionEvents).values({...common,type:'TRANSFERRED',fromStatus:'NEW',toStatus:'TRANSFERRED',fromDepartmentId:sourceId,toDepartmentId:type.department,toUserId:dto.initialAssigneeId??null}).returning({id:transactionEvents.id});
+      await createTransactionNotification(tx,{recipientUserId:dto.initialAssigneeId??type.head,type:dto.initialAssigneeId?'transaction.assigned':'transaction.awaiting_assignment',transactionId:row.id,eventId:transferred.id,trackingNo});
       await tx.insert(statusIntervals).values([{transactionId:row.id,status:'NEW',startedAt:at,endedAt:at,startEventId:created.id,endEventId:transferred.id},{transactionId:row.id,status:'TRANSFERRED',startedAt:at,startEventId:transferred.id}]);
       const [visit]=await tx.insert(departmentVisits).values({transactionId:row.id,departmentId:type.department,arrivedAt:at,arrivalEventId:transferred.id}).returning({id:departmentVisits.id});
       if(dto.initialAssigneeId)await tx.insert(assignments).values({transactionId:row.id,visitId:visit.id,userId:dto.initialAssigneeId,assignedAt:at,assignEventId:transferred.id});
       if(reason)await tx.insert(transactionEvents).values({...common,type:'LIMIT_OVERRIDDEN',note:reason});
       const raw=randomBytes(32),ttl=setting('access_token.tracking_ttl_days');
-      // Null expiry only when not configured; public tracking remains disabled until P06.
-      if(ttl!==undefined&&ttl!==null&&(typeof ttl!=='number'||!Number.isSafeInteger(ttl)||ttl<1||ttl>3650))throw new ApiException('TRACKING_POLICY_INVALID');
-      const expiresAt=typeof ttl==='number'?new Date(at.getTime()+ttl*86400000):null;
+      if(typeof ttl!=='number'||!Number.isSafeInteger(ttl)||ttl<1||ttl>3650)throw new ApiException('TRACKING_POLICY_REQUIRED');
+      const expiresAt=new Date(at.getTime()+ttl*86400000);
       await tx.insert(citizenAccessTokens).values({purpose:'TRACKING',transactionId:row.id,citizenId:dto.citizenId,tokenHash:createHash('sha256').update(raw).digest(),issuedBy:actor.id,issuedAt:at,expiresAt});
       await tx.insert(transactionEvents).values({...common,type:'ACCESS_TOKEN_ISSUED'});
       await tx.insert(auditLogs).values({actorId:actor.id,action:'transaction.create',entityType:'transaction',entityId:row.id});
