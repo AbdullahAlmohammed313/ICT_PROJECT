@@ -1,4 +1,6 @@
-import { Body,CanActivate,Controller,ExecutionContext,Get,Header,HttpCode,Injectable,Param,ParseUUIDPipe,Post,Query,Res,UploadedFile,UseGuards,UseInterceptors } from '@nestjs/common';
+import { Body,CallHandler,CanActivate,Controller,ExecutionContext,Get,Header,HttpCode,Injectable,NestInterceptor,Param,ParseUUIDPipe,Post,Query,Res,UploadedFile,UseGuards,UseInterceptors } from '@nestjs/common';
+import { defer,finalize } from 'rxjs';
+import { ApiException } from '../../common/errors/api-exception.js';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request,Response } from 'express';
 import { CurrentStaff,Public,RequirePermission } from '../../common/auth/access.decorators.js';
@@ -14,13 +16,25 @@ export class PublicUploadGuard implements CanActivate{
   constructor(private readonly limit:PublicRateLimitService){}
   canActivate(ctx:ExecutionContext){const req=ctx.switchToHttp().getRequest<Request>();this.limit.check(req.ip??req.socket.remoteAddress??'unknown');return true}
 }
+// Bound buffered multipart work before Multer allocates memory, for staff and public alike.
+@Injectable()
+export class UploadCapacityInterceptor implements NestInterceptor{
+  private active=0;
+  intercept(_ctx:ExecutionContext,next:CallHandler){
+    return defer(()=>{
+      if(this.active>=4)throw new ApiException('DOCUMENT_UPLOAD_BUSY');
+      this.active++;
+      return next.handle().pipe(finalize(()=>{this.active--}));
+    });
+  }
+}
 const upload=FileInterceptor('file',{limits:{fileSize:MAX_UPLOAD_BYTES,files:1,fields:2,parts:3,fieldSize:256}});
 @Controller()
 export class DocumentUploadController{
   constructor(private readonly service:DocumentUploadService){}
-  @Public() @Post('public/document-upload') @UseGuards(PublicUploadGuard) @UseInterceptors(upload) @Header('Cache-Control','no-store')
+  @Public() @Post('public/document-upload') @UseGuards(PublicUploadGuard) @UseInterceptors(UploadCapacityInterceptor,upload) @Header('Cache-Control','no-store, private') @Header('Referrer-Policy','no-referrer')
   async citizen(@Body() dto:CitizenUploadDto,@UploadedFile() file:IncomingFile){return success(await this.service.upload({token:dto.token},dto.itemId,file),'تم رفع الوثيقة وفحصها.')}
-  @RequirePermission('document.request') @Post('requested-documents/:id/upload') @UseInterceptors(upload)
+  @RequirePermission('document.request') @Post('requested-documents/:id/upload') @UseInterceptors(UploadCapacityInterceptor,upload)
   async staff(@CurrentStaff() a:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@UploadedFile() file:IncomingFile){return success(await this.service.upload({staff:a},id,file),'تم رفع الوثيقة وفحصها.')}
   @RequirePermission('transaction.view') @Get('document-requests/:id/uploads')
   async list(@CurrentStaff() a:StaffPrincipal,@Param('id',ParseUUIDPipe) id:string,@Query() q:PageQueryDto){return this.service.list(a,id,q)}

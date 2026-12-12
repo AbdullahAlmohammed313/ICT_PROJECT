@@ -25,6 +25,7 @@ export class CommunicationsService{
   constructor(private readonly db:DatabaseService){}
   async list(a:StaffPrincipal,id:string,q:PageQueryDto){
     return this.db.db.transaction(async tx=>{
+      a=await loadTransactionActor(tx,a);
       const [visible]=await tx.select({id:transactions.id}).from(transactions).where(and(eq(transactions.id,id),transactionReadScope(a))).limit(1);
       if(!visible)throw new NotFoundException();
       const [contactAccess]=a.permissions.some(g=>g.code==='communication.log')?await tx.select({id:transactions.id}).from(transactions).where(and(eq(transactions.id,id),transactionCurrentScope(a,'communication.log'))).limit(1):[];
@@ -37,6 +38,7 @@ export class CommunicationsService{
   }
   async actions(a:StaffPrincipal,id:string){
     return this.db.db.transaction(async tx=>{
+      a=await loadTransactionActor(tx,a);
       const [r]=await tx.select({id:transactions.id,closedAt:transactions.closedAt,phone:citizens.phone,whatsappPhone:citizens.whatsappPhone}).from(transactions).innerJoin(citizens,eq(transactions.citizenId,citizens.id)).where(and(eq(transactions.id,id),transactionReadScope(a))).limit(1);
       if(!r)throw new NotFoundException();
       const hasGrant=a.permissions.some(g=>g.code==='communication.log');
@@ -50,6 +52,7 @@ export class CommunicationsService{
   }
   async create(actor:StaffPrincipal,id:string,dto:CreateCommunicationDto){
     try{return await this.db.db.transaction(async tx=>{
+      await tx.execute(sql`select pg_advisory_xact_lock(873202601)`);
       await tx.select({id:transactions.id}).from(transactions).where(eq(transactions.id,id)).for('update');
       const a=await loadTransactionActor(tx,actor);
       if(!a.permissions.some(g=>g.code==='communication.log'))throw new ForbiddenException();

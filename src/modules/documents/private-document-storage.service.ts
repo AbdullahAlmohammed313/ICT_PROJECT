@@ -1,7 +1,7 @@
 import { Injectable,PayloadTooLargeException,UnsupportedMediaTypeException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash,randomUUID } from 'node:crypto';
-import { writeFile,unlink,realpath,stat,readFile } from 'node:fs/promises';
+import { writeFile,unlink,realpath,stat,open } from 'node:fs/promises';
 import { isAbsolute,join,relative,basename } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -45,14 +45,29 @@ export class PrivateDocumentStorageService{
       try{await execute(scanner,['--no-summary','--alert-encrypted=yes','--alert-exceeds-max=yes','--',target],{shell:false,timeout:30000,maxBuffer:16384,windowsHide:true})}
       catch(e){if((e as {code?:number}).code===1)throw new ApiException('DOCUMENT_SCAN_BLOCKED');throw new ApiException('DOCUMENT_SCAN_UNAVAILABLE')}
       finally{this.scans--}
+      const sha256=createHash('sha256').update(file.buffer).digest('hex');
+      if(createHash('sha256').update(await this.read(key)).digest('hex')!==sha256)throw new ApiException('DOCUMENT_STORAGE_UNAVAILABLE');
       const originalFilename=Array.from(basename(file.originalname.replace(/\\/g,'/'))).filter(char=>{const code=char.charCodeAt(0);return code>=32&&code!==127}).join('').slice(0,200)||'document';
-      return {key,mimeType,sizeBytes:file.size,sha256:createHash('sha256').update(file.buffer).digest('hex'),originalFilename};
+      return {key,mimeType,sizeBytes:file.size,sha256,originalFilename};
     }catch(e){if(created)await unlink(target).catch(()=>{});if(e instanceof ApiException)throw e;throw new ApiException('DOCUMENT_STORAGE_UNAVAILABLE')}
   }
   async discard(key:string){if(!/^[a-f0-9-]{36}$/.test(key))return;try{await unlink(join(await this.root(),key))}catch{/* orphan reconciliation is a deployment task */}}
   async read(key:string){
     if(!/^[a-f0-9-]{36}$/.test(key))throw new ApiException('DOCUMENT_STORAGE_UNAVAILABLE');
-    try{const root=await this.root(),target=join(root,key),actual=await realpath(target);if(actual!==target||!(await stat(actual)).isFile()||(await stat(actual)).size>MAX_UPLOAD_BYTES)throw new Error();return await readFile(actual)}
+    try{
+      const root=await this.root(),target=join(root,key),actual=await realpath(target);
+      if(actual!==target)throw new Error();
+      const handle=await open(actual,'r');
+      try{
+        const info=await handle.stat();
+        if(!info.isFile()||info.size<1||info.size>MAX_UPLOAD_BYTES||await realpath(target)!==target)throw new Error();
+        const bytes=Buffer.alloc(info.size);
+        let offset=0;
+        while(offset<bytes.length){const {bytesRead}=await handle.read(bytes,offset,bytes.length-offset,offset);if(!bytesRead)throw new Error();offset+=bytesRead}
+        if((await handle.stat()).size!==info.size)throw new Error();
+        return bytes;
+      }finally{await handle.close()}
+    }
     catch{throw new ApiException('DOCUMENT_STORAGE_UNAVAILABLE')}
   }
 }

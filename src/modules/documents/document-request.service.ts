@@ -20,6 +20,7 @@ export class DocumentRequestService{
   constructor(private readonly database:DatabaseService){}
   async list(a:StaffPrincipal,q:PageQueryDto,id?:string,reviewOnly=false){
     return this.database.db.transaction(async tx=>{
+      a=await loadTransactionActor(tx,a);
       if(id){const [visible]=await tx.select({id:transactions.id}).from(transactions).where(and(eq(transactions.id,id),transactionReadScope(a))).limit(1);if(!visible)throw new NotFoundException()}
       const where=and(transactionReadScope(a),reviewOnly?and(transactionCurrentScope(a,'document.review'),eq(transactions.status,'DOCUMENTS_REVIEW'),isNull(documentRequests.closedAt)):undefined,id?eq(documentRequests.transactionId,id):undefined,q.search?.trim()?sql`strpos(${transactions.trackingNo},${q.search.trim()})>0`:undefined);
       const [{total}]=await tx.select({total:count()}).from(documentRequests).innerJoin(transactions,eq(documentRequests.transactionId,transactions.id)).where(where);
@@ -29,6 +30,7 @@ export class DocumentRequestService{
   }
   async detail(a:StaffPrincipal,id:string){
     return this.database.db.transaction(async tx=>{
+      a=await loadTransactionActor(tx,a);
       const [r]=await tx.select({...requestFields,lastEventAt:transactions.lastEventAt,transactionStatus:transactions.status,transactionTypeName:transactionTypes.name}).from(documentRequests).innerJoin(transactions,eq(documentRequests.transactionId,transactions.id)).innerJoin(transactionTypes,eq(transactions.typeId,transactionTypes.id)).where(and(eq(documentRequests.id,id),transactionReadScope(a))).limit(1);
       if(!r)throw new NotFoundException();
       const items=await tx.select({...itemFields,allowedMimeTypes:documentTypes.allowedMimeTypes,maxSizeBytes:documentTypes.maxSizeBytes}).from(requestedDocuments).leftJoin(documentTypes,eq(requestedDocuments.documentTypeId,documentTypes.id)).where(eq(requestedDocuments.requestId,id)).orderBy(asc(requestedDocuments.id));
@@ -45,6 +47,7 @@ export class DocumentRequestService{
   }
   async options(a:StaffPrincipal,id:string,q:PageQueryDto){
     return this.database.db.transaction(async tx=>{
+      a=await loadTransactionActor(tx,a);
       const [t]=await tx.select({typeId:transactions.typeId,status:transactions.status}).from(transactions).where(and(eq(transactions.id,id),transactionReadScope(a))).limit(1);
       if(!t)throw new NotFoundException();
       if(!await this.canManage(tx,a,id)||t.status!=='IN_PROGRESS')throw new ForbiddenException();
@@ -56,6 +59,7 @@ export class DocumentRequestService{
   }
   async actions(a:StaffPrincipal,id:string){
     return this.database.db.transaction(async tx=>{
+      a=await loadTransactionActor(tx,a);
       const [t]=await tx.select({status:transactions.status}).from(transactions).where(and(eq(transactions.id,id),transactionReadScope(a))).limit(1);
       if(!t)throw new NotFoundException();
       const [open]=await tx.select({id:documentRequests.id}).from(documentRequests).where(and(eq(documentRequests.transactionId,id),isNull(documentRequests.closedAt))).limit(1);

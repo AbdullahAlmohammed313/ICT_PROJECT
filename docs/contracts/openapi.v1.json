@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MASAR API",
-    "version": "1.0.0-draft.20",
-    "description": "P08.3: lifecycle recipient eligibility, action-scoped assignee lookup and required redirect reason."
+    "version": "1.0.0-draft.21",
+    "description": "P08.4: hardened document capacity, integrity, capability scoping and current authorization."
   },
   "servers": [
     {
@@ -16981,7 +16981,7 @@
       "post": {
         "operationId": "trackCitizenTransaction",
         "summary": "trackCitizenTransaction",
-        "description": "Bearer capability in request body only, finite expiry required, revoked/expired/unknown uniform 404, no staff session; no-store; bounded history and missing-documents preview.",
+        "description": "Bearer capability in request body only, finite expiry required, revoked/expired/unknown uniform 404, no staff session; no-store; bounded history and missing-documents preview. Shares the public rate-limit budget with document request and upload.",
         "x-implementation-status": "implemented-in-source",
         "security": [],
         "parameters": [],
@@ -19543,7 +19543,7 @@
       "post": {
         "operationId": "uploadCitizenDocument",
         "summary": "uploadCitizenDocument",
-        "description": "Multipart; one PDF/JPEG/PNG file, 5 MiB maximum and catalog cap; private storage and mandatory scan; no raw file or token logged.",
+        "description": "Multipart; one PDF/JPEG/PNG file, 5 MiB maximum and catalog cap; private storage and mandatory scan; no raw file or token logged. Per API instance: at most four concurrent multipart requests and two active scans; excess capacity returns 503. Verified stored bytes must match the uploaded SHA-256 after a successful scan. Invalid or unrelated item capabilities return the same upload-link error; public tracking/request/upload share a single per-instance rate limiter.",
         "x-implementation-status": "implemented-in-source",
         "security": [],
         "parameters": [],
@@ -19794,7 +19794,7 @@
       "post": {
         "operationId": "uploadStaffDocument",
         "summary": "uploadStaffDocument",
-        "description": "Multipart; one PDF/JPEG/PNG file, 5 MiB maximum and catalog cap; private storage and mandatory scan; no raw file or token logged.",
+        "description": "Multipart; one PDF/JPEG/PNG file, 5 MiB maximum and catalog cap; private storage and mandatory scan; no raw file or token logged. Per API instance: at most four concurrent multipart requests and two active scans; excess capacity returns 503. Verified stored bytes must match the uploaded SHA-256 after a successful scan.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "document.request",
         "security": [
@@ -20047,7 +20047,7 @@
       "get": {
         "operationId": "downloadDocumentUpload",
         "summary": "downloadDocumentUpload",
-        "description": "Current review scope, CLEAN only, SHA-256 verified; attachment no-store.",
+        "description": "Current review scope, CLEAN only, SHA-256 verified; attachment no-store. Fresh staff grants and current scope are evaluated in a read-only snapshot; bounded file-handle read before SHA-256 validation.",
         "x-implementation-status": "implemented-in-source",
         "x-permission": "document.review",
         "security": [

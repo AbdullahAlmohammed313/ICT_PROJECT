@@ -31,14 +31,16 @@ export class DocumentUploadService{
       const [row]=await tx.select({id:citizenAccessTokens.id,requestId:citizenAccessTokens.documentRequestId,transactionId:citizenAccessTokens.transactionId,citizenId:citizenAccessTokens.citizenId}).from(citizenAccessTokens).where(and(eq(citizenAccessTokens.tokenHash,this.hash(actor.token)),eq(citizenAccessTokens.purpose,'UPLOAD'),isNull(citizenAccessTokens.revokedAt),gt(citizenAccessTokens.expiresAt,sql`clock_timestamp()`))).limit(1);
       if(!row)throw new ApiException('UPLOAD_LINK_INVALID');access=row;
     }
-    let r=await this.find(tx,itemId);
+    let r=await this.find(tx,itemId).catch(e=>{if(access&&e instanceof NotFoundException)throw new ApiException('UPLOAD_LINK_INVALID');throw e});
+    // Do not lock or disclose another request's item using a valid but unrelated token.
+    if(access&&(access.requestId!==r.request.id||access.transactionId!==r.transaction.id||access.citizenId!==r.transaction.citizenId))throw new ApiException('UPLOAD_LINK_INVALID');
     let a:StaffPrincipal|undefined;
     if(lock){await tx.select({id:transactions.id}).from(transactions).where(eq(transactions.id,r.transaction.id)).for('update');r=await this.find(tx,itemId)}
     if(access){
       if(access.requestId!==r.request.id||access.transactionId!==r.transaction.id||access.citizenId!==r.transaction.citizenId)throw new ApiException('UPLOAD_LINK_INVALID');
       if(lock){const [updated]=await tx.update(citizenAccessTokens).set({lastUsedAt:sql`clock_timestamp()`,useCount:sql`${citizenAccessTokens.useCount}+1`}).where(and(eq(citizenAccessTokens.id,access.id),isNull(citizenAccessTokens.revokedAt),gt(citizenAccessTokens.expiresAt,sql`clock_timestamp()`))).returning({id:citizenAccessTokens.id});if(!updated)throw new ApiException('UPLOAD_LINK_INVALID')}
     }else if('staff' in actor){
-      a=lock?await loadTransactionActor(tx,actor.staff):actor.staff;
+      a=await loadTransactionActor(tx,actor.staff);
       const [allowed]=await tx.select({id:transactions.id}).from(transactions).where(and(eq(transactions.id,r.transaction.id),transactionReadScope(a),transactionCurrentScope(a,'document.request'),eq(transactions.currentUserId,a.id))).limit(1);
       if(!allowed)throw new ForbiddenException();
     }
@@ -51,7 +53,7 @@ export class DocumentUploadService{
     if(!type.allowedMimeTypes.includes(file.mimeType))throw new UnsupportedMediaTypeException();
   }
   async upload(actor:Actor,itemId:string,file:IncomingFile){
-    const pre=await this.db.db.transaction(tx=>this.authorize(tx,actor,itemId));
+    const pre=await this.db.db.transaction(tx=>this.authorize(tx,actor,itemId),{isolationLevel:'repeatable read',accessMode:'read only'});
     if(!file?.buffer?.length)throw new UnsupportedMediaTypeException();
     if(file.size>Math.min(pre.type.maxSizeBytes,MAX_UPLOAD_BYTES))throw new PayloadTooLargeException();
     const stored=await this.storage.store(file);
@@ -85,7 +87,8 @@ export class DocumentUploadService{
   }
   async list(a:StaffPrincipal,requestId:string,q:PageQueryDto){
     return this.db.db.transaction(async tx=>{
-      const [r]=await tx.select({id:documentRequests.id,transactionId:transactions.id,status:transactions.status,closedAt:documentRequests.closedAt}).from(documentRequests).innerJoin(transactions,eq(documentRequests.transactionId,transactions.id)).where(and(eq(documentRequests.id,requestId),transactionReadScope(a))).limit(1);
+      const live=await loadTransactionActor(tx,a);
+      const [r]=await tx.select({id:documentRequests.id,transactionId:transactions.id,status:transactions.status,closedAt:documentRequests.closedAt}).from(documentRequests).innerJoin(transactions,eq(documentRequests.transactionId,transactions.id)).where(and(eq(documentRequests.id,requestId),transactionReadScope(live))).limit(1);
       if(!r)throw new NotFoundException();
       const where=and(eq(requestedDocuments.requestId,requestId),q.search?.trim()?sql`strpos(${requestedDocuments.titleSnapshot},${q.search.trim()})>0`:undefined);
       const [{total}]=await tx.select({total:count()}).from(documentUploads).innerJoin(requestedDocuments,eq(documentUploads.requestedDocumentId,requestedDocuments.id)).where(where);
@@ -94,7 +97,11 @@ export class DocumentUploadService{
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async download(a:StaffPrincipal,id:string){
-    const [u]=await this.db.db.select({key:documentUploads.storageKey,sha:documentUploads.sha256,mime:documentUploads.mimeType}).from(documentUploads).innerJoin(requestedDocuments,eq(documentUploads.requestedDocumentId,requestedDocuments.id)).innerJoin(documentRequests,eq(requestedDocuments.requestId,documentRequests.id)).innerJoin(transactions,eq(documentRequests.transactionId,transactions.id)).where(and(eq(documentUploads.id,id),eq(documentUploads.scanStatus,'CLEAN'),transactionReadScope(a),transactionCurrentScope(a,'document.review'))).limit(1);
+    const u=await this.db.db.transaction(async tx=>{
+    const live=await loadTransactionActor(tx,a);
+    const [row]=await tx.select({key:documentUploads.storageKey,sha:documentUploads.sha256,mime:documentUploads.mimeType}).from(documentUploads).innerJoin(requestedDocuments,eq(documentUploads.requestedDocumentId,requestedDocuments.id)).innerJoin(documentRequests,eq(requestedDocuments.requestId,documentRequests.id)).innerJoin(transactions,eq(documentRequests.transactionId,transactions.id)).where(and(eq(documentUploads.id,id),eq(documentUploads.scanStatus,'CLEAN'),transactionReadScope(live),transactionCurrentScope(live,'document.review'))).limit(1);
+    return row;
+    },{isolationLevel:'repeatable read',accessMode:'read only'});
     if(!u)throw new NotFoundException();
     const bytes=await this.storage.read(u.key);
     if(createHash('sha256').update(bytes).digest('hex')!==u.sha)throw new ApiException('DOCUMENT_STORAGE_UNAVAILABLE');

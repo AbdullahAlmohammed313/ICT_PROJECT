@@ -45,6 +45,7 @@ export const errorCatalog: Readonly<Record<number, readonly [string, string]>> =
   ]
 };
 export const domainErrors = {
+  DOCUMENT_UPLOAD_BUSY: {status:503,message:'خدمة رفع الوثائق مشغولة حالياً. يرجى المحاولة لاحقاً.'},
   CURRENT_PASSWORD_INVALID: {status:422,message:'كلمة المرور الحالية غير صحيحة.'},
   PASSWORD_UNCHANGED: {status:422,message:'يجب أن تختلف كلمة المرور الجديدة عن الحالية.'},
   REPORT_FILTER_INVALID: {status:422,message:'نطاق التقرير غير صالح.'},
