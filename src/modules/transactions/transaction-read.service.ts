@@ -1,3 +1,4 @@
+import { transactionTimeExpressions } from './transaction-time-sql.js';
 import { Injectable,NotFoundException,UnprocessableEntityException } from '@nestjs/common';
 import { and,asc,count,desc,eq,gte,lt,or,sql,type SQL } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
@@ -22,7 +23,9 @@ export class TransactionReadService{
     return this.database.db.transaction(async tx=>{
     const live=await loadTransactionActor(tx,actor);
     const holder=or(eq(transactions.currentUserId,actor.id),sql`(${transactions.currentUserId} is null and exists(select 1 from ${departments} where ${departments.id}=${transactions.currentDepartmentId} and ${departments.headUserId}=${actor.id}))`);
+    const {administrativeSeconds}=transactionTimeExpressions(new Date());
     const where=and(transactionReadScope(live),
+      q.overdueClock==='admin'?and(holder,sql`${transactions.status} not in ('COMPLETED','REJECTED','CANCELLED')`,sql`${administrativeSeconds}>${transactions.targetDays}*86400`):undefined,
       mode==='inbox'?and(eq(transactions.status,'TRANSFERRED'),holder):mode==='mine'?eq(transactions.currentUserId,actor.id):undefined,
       q.status?eq(transactions.status,q.status):undefined,q.typeId?eq(transactions.typeId,q.typeId):undefined,q.departmentId?eq(transactions.currentDepartmentId,q.departmentId):undefined,q.userId?eq(transactions.currentUserId,q.userId):undefined,from?gte(transactions.createdAt,from):undefined,to?lt(transactions.createdAt,to):undefined,
       search?or(sql`strpos(lower(${transactions.trackingNo}),lower(${search}))>0`,sql`strpos(${transactions.subject},${search})>0`,normalizedSearch?sql`strpos(${citizens.fullNameNormalized},${normalizedSearch})>0`:undefined,...(canViewCitizenPrivate(live)?[eq(citizens.nationalId,normalizeDigits(search)),eq(citizens.phone,normalizePhone(search)),eq(citizens.whatsappPhone,normalizePhone(search))]:[])):undefined);

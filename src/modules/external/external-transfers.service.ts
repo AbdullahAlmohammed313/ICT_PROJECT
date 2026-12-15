@@ -1,7 +1,8 @@
+import { createTransactionNotification } from '../notifications/notification-writer.js';
 import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common';
 import { and,count,desc,eq,isNull,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
-import { auditLogs,documentRequests,externalEntities,externalTransfers,statusIntervals,transactionEvents,transactions,users } from '../../database/schema/index.js';
+import { auditLogs,departments,documentRequests,externalEntities,externalTransfers,statusIntervals,transactionEvents,transactions,users } from '../../database/schema/index.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import type { PageQueryDto } from '../../common/http/page-query.dto.js';
 import { transactionReadScope,transactionCurrentScope } from '../../common/auth/scope.js';
@@ -69,6 +70,9 @@ export class ExternalTransfersService{
       await tx.insert(statusIntervals).values({transactionId:id,status,startedAt:at,startEventId:event.id});
       // Preserve existing visit and assignment: internal responsibility remains.
       await tx.update(transactions).set({status,lastEventAt:at,updatedAt:at}).where(eq(transactions.id,id));
+      const [head]=t.currentDepartmentId?await tx.select({id:departments.headUserId}).from(departments).where(eq(departments.id,t.currentDepartmentId)).limit(1):[];
+      for(const recipient of new Set([head?.id,t.createdBy]))if(recipient&&recipient!==a.id)await createTransactionNotification(tx,{recipientUserId:recipient,type:send?'transaction.external_sent':'transaction.external_returned',transactionId:id,eventId:event.id,trackingNo:t.trackingNo});
+      await tx.execute(sql`select pg_notify('masar_staff_updates', ${a.id})`);
       await tx.insert(auditLogs).values({actorId:a.id,action:send?'external.send':'external.return',entityType:'transaction',entityId:id});
       const [detail]=await detailQuery(tx,id);return detail;
     });}catch(e){databaseConflict(e)}

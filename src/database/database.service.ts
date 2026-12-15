@@ -16,6 +16,15 @@ export class DatabaseService implements OnApplicationShutdown {
     this.db = drizzle(this.pool, { schema });
   }
 
+  async listenStaffUpdates(onUpdate:(recipient:string)=>void){
+    const client=await this.pool.connect();
+    let released=false;
+    const release=()=>{if(!released){released=true;client.release(true)}};
+    client.on('error',release);
+    client.on('notification',message=>{if(message.channel==='masar_staff_updates'&&message.payload)onUpdate(message.payload)});
+    try{await client.query('LISTEN masar_staff_updates')}catch(e){release();throw e}
+    return release;
+  }
   async ping(): Promise<void> { await this.pool.query('SELECT 1'); }
   async onApplicationShutdown(): Promise<void> { await this.pool.end(); }
 }

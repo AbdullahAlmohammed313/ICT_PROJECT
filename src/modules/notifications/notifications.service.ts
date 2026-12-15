@@ -36,7 +36,7 @@ export class NotificationsService{
     await tx.execute(sql`select pg_advisory_xact_lock(873202601)`);
     a=await loadTransactionActor(tx,a);
     const [updated]=await tx.update(notifications).set({readAt:sql`greatest(clock_timestamp(),${notifications.createdAt})`}).where(and(eq(notifications.id,id),eq(notifications.recipientUserId,a.id),isNull(notifications.readAt),visibleScope(a))).returning({id:notifications.id,readAt:notifications.readAt});
-    if(updated)return updated;
+    if(updated){await tx.execute(sql`select pg_notify('masar_staff_updates', ${a.id})`);return updated;}
     const [existing]=await tx.select({id:notifications.id,readAt:notifications.readAt}).from(notifications).where(and(eq(notifications.id,id),eq(notifications.recipientUserId,a.id),visibleScope(a))).limit(1);
     if(!existing)throw new NotFoundException();
     return existing;
@@ -47,6 +47,7 @@ export class NotificationsService{
     await tx.execute(sql`select pg_advisory_xact_lock(873202601)`);
     a=await loadTransactionActor(tx,a);
     const rows=await tx.update(notifications).set({readAt:sql`greatest(clock_timestamp(),${notifications.createdAt})`}).where(and(eq(notifications.recipientUserId,a.id),isNull(notifications.readAt),visibleScope(a))).returning({id:notifications.id});
+    if(rows.length)await tx.execute(sql`select pg_notify('masar_staff_updates', ${a.id})`);
     return {updatedCount:rows.length};
     });
   }

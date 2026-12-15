@@ -1,3 +1,4 @@
+import { createStaffNotification } from '../notifications/notification-writer.js';
 import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,count,eq,inArray,or,sql } from 'drizzle-orm';
@@ -97,6 +98,7 @@ export class RbacService{
         if(grants.length)await tx.insert(rolePermissions).values(grants.map(g=>({roleCode:code,permissionCode:g.code,scope:g.scope})));
       }
       if(members.length&&(changed||next.isActive!==old.isActive||next.anchor!==old.anchor))await tx.delete(sessions).where(inArray(sessions.userId,members.map(u=>u.id)));
+      if(changed)for(const member of members)if(!member.banned&&member.id!==actor.id)await createStaffNotification(tx,member.id,'admin.permissions_changed');
       const result=(await this.grants(tx,[row]))[0];
       // Protect the final active authorized administrator even if a custom role held the last grant.
       const [remaining]=await tx.select({id:users.id}).from(users).innerJoin(roles,eq(users.role,roles.code)).innerJoin(rolePermissions,eq(users.role,rolePermissions.roleCode)).where(and(eq(users.banned,false),eq(users.role,'ADMIN'),eq(roles.isActive,true),eq(rolePermissions.permissionCode,'user.manage'),eq(rolePermissions.scope,'ALL'))).limit(1);

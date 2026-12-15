@@ -101,12 +101,17 @@ export class TransactionLifecycleService{
         const [v]=await tx.select({id:departmentVisits.id}).from(departmentVisits).where(and(eq(departmentVisits.transactionId,id),isNull(departmentVisits.leftAt))).limit(1);
         await tx.insert(assignments).values({transactionId:id,visitId:v.id,userId:user,assignedAt:at,assignEventId:e,receivedAt:received?at:null,receiveEventId:received?e:null});
       };
+      const notify=async(recipient:string|null|undefined,type:string,eventId:number)=>{
+        if(recipient&&recipient!==a.id)await createTransactionNotification(tx,{recipientUserId:recipient,type,transactionId:id,eventId,trackingNo:t.trackingNo});
+      };
       const note=input.note??null;
       let patch:Partial<typeof transactions.$inferInsert>={lastEventAt:at,updatedAt:at};
       if(action==='receive'){
         const e=await event('RECEIVED','IN_PROGRESS',note,t.currentDepartmentId,a.id);
         if(t.currentUserId)await tx.update(assignments).set({receivedAt:at,receiveEventId:e}).where(and(eq(assignments.transactionId,id),isNull(assignments.endedAt)));
         else await assign(a.id,e,true);
+        const [sender]=await tx.select({id:transactionEvents.actorUserId}).from(transactionEvents).where(and(eq(transactionEvents.transactionId,id),sql`${transactionEvents.type} in ('TRANSFERRED','REDIRECTED','ASSIGNED')`)).orderBy(sql`${transactionEvents.id} desc`).limit(1);
+        await notify(sender?.id,'transaction.received',e);
         await switchStatus('IN_PROGRESS',e);patch={...patch,status:'IN_PROGRESS',currentUserId:a.id};
       }else if(action==='assign'){
         const dest=await this.destination(tx,t.currentDepartmentId!,input.userId!);
@@ -123,7 +128,7 @@ export class TransactionLifecycleService{
         if(action==='redirect'&&a.permissions.find(g=>g.code===actionPermissions.redirect)?.scope==='DIRECTORATE'&&dest.directorate!==a.directorateId)throw new ForbiddenException();
         if(dest.id===t.currentDepartmentId&&dest.userId===t.currentUserId)invalid();
         const e=await event(action==='redirect'?'REDIRECTED':'TRANSFERRED','TRANSFERRED',note,dest.id,dest.userId);
-        await createTransactionNotification(tx,{recipientUserId:dest.userId??dest.head,type:dest.userId?'transaction.transferred':'transaction.awaiting_assignment',transactionId:id,eventId:e,trackingNo:t.trackingNo});
+        await createTransactionNotification(tx,{recipientUserId:dest.userId??dest.head,type:action==='return'?'transaction.returned':dest.userId?'transaction.transferred':'transaction.awaiting_assignment',transactionId:id,eventId:e,trackingNo:t.trackingNo});
         await endAssignment(e);
         if(dest.id!==t.currentDepartmentId){await endVisit(e);await visit(dest.id,e)}
         if(dest.userId)await assign(dest.userId,e);
@@ -141,15 +146,20 @@ export class TransactionLifecycleService{
         await createTransactionNotification(tx,{recipientUserId:dest.userId??dest.head,type:'transaction.reopened',transactionId:id,eventId:e,trackingNo:t.trackingNo});
         await visit(dest.id,e);await assign(dest.userId!,e,true);await switchStatus('REOPENED_REVIEW',e);
         patch={...patch,status:'REOPENED_REVIEW',currentDepartmentId:dest.id,currentUserId:dest.userId,closedAt:null,closedBy:null,closedDepartmentId:null,closeReason:null,reopenCount:t.reopenCount+1};
-      }else if(action==='notes'){await event('NOTE_ADDED',null,input.note!)}
+      }else if(action==='notes'){const e=await event('NOTE_ADDED',null,input.note!);await notify(t.currentUserId,'transaction.note_added',e)}
       else{
         const status:TransactionStatus=action==='wait-citizen'?'WAITING_CITIZEN':action==='resume'?'IN_PROGRESS':action==='close'?'COMPLETED':action==='reject'?'REJECTED':'CANCELLED';
         const reason=input.reason??note;
         const e=await event('STATUS_CHANGED',status,reason);
         await switchStatus(status,e);patch={...patch,status};
-        if(closed(status)){await endAssignment(e);await endVisit(e);patch={...patch,currentDepartmentId:null,currentUserId:null,closedAt:at,closedBy:a.id,closedDepartmentId:t.currentDepartmentId,closeReason:status==='COMPLETED'?null:reason}}
+        if(closed(status)){
+          const [head]=t.currentDepartmentId?await tx.select({id:departments.headUserId}).from(departments).where(eq(departments.id,t.currentDepartmentId)).limit(1):[];
+          const kind=status==='COMPLETED'?'transaction.completed':status==='REJECTED'?'transaction.rejected':'transaction.cancelled';
+          for(const recipient of new Set([t.createdBy,head?.id,t.currentUserId]))await notify(recipient,kind,e);
+          await endAssignment(e);await endVisit(e);patch={...patch,currentDepartmentId:null,currentUserId:null,closedAt:at,closedBy:a.id,closedDepartmentId:t.currentDepartmentId,closeReason:status==='COMPLETED'?null:reason}}
       }
       await tx.update(transactions).set(patch).where(eq(transactions.id,id));
+      for(const recipient of new Set([a.id,t.currentUserId,patch.currentUserId]))if(recipient)await tx.execute(sql`select pg_notify('masar_staff_updates', ${recipient})`);
       await tx.insert(auditLogs).values({actorId:a.id,action:'transaction.'+action,entityType:'transaction',entityId:id});
       const [detail]=await detailQuery(tx,id);
       return detail;

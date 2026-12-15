@@ -13,7 +13,6 @@ const definitions=[
   {key:'daily_limit.per_owner',label:'الحد اليومي لصاحب المعاملة',description:'الحد الأقصى للمعاملات اليومية لصاحب المعاملة حسب توقيت دمشق.',min:1,max:1000000,unit:'معاملة / يوم'},
   {key:'daily_limit.per_submitter',label:'الحد اليومي لمقدم المعاملة',description:'الحد الأقصى للمعاملات اليومية لمقدم المعاملة عند تسجيله بشكل منفصل.',min:1,max:1000000,unit:'معاملة / يوم'},
   {key:'access_token.tracking_ttl_days',label:'صلاحية رابط تتبع المعاملة',description:'عدد الأيام قبل انتهاء رمز QR. قيمة مطلوبة لإصدار روابط تتبع قابلة للاستخدام.',min:1,max:3650,unit:'يوم'},
-  {key:'access_token.upload_ttl_days',label:'صلاحية رابط استكمال الوثائق',description:'عدد الأيام قبل انتهاء رابط رفع الوثائق الخاص بطلب واحد.',min:1,max:30,unit:'يوم'},
 ] as const;
 type SettingKey=typeof definitions[number]['key'];
 const definition=(key:string)=>definitions.find(d=>d.key===key);

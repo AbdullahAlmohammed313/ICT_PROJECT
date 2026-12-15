@@ -1,3 +1,4 @@
+import { createStaffNotification } from '../notifications/notification-writer.js';
 import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,count,eq,or,sql } from 'drizzle-orm';
@@ -86,6 +87,7 @@ export class UsersService {
         const [remaining]=await tx.select({id:users.id}).from(users).innerJoin(roles,eq(users.role,roles.code)).innerJoin(rolePermissions,eq(users.role,rolePermissions.roleCode)).where(and(eq(users.banned,false),eq(users.role,'ADMIN'),eq(roles.isActive,true),eq(rolePermissions.permissionCode,'user.manage'),eq(rolePermissions.scope,'ALL'))).limit(1);
         if(!remaining)throw new ApiException('LAST_ADMIN');
         await tx.delete(sessions).where(eq(sessions.userId,id));
+        await createStaffNotification(tx,id,'admin.placement_changed');
       }
       await tx.insert(auditLogs).values({actorId:actor.id,action:'user.update',entityType:'user',entityId:id,after:{roleCode:row.roleCode,departmentId:row.departmentId,directorateId:row.directorateId}});
       return row;
@@ -103,6 +105,7 @@ export class UsersService {
       const credential=await tx.update(accounts).set({password:hash,updatedAt:new Date()}).where(and(eq(accounts.userId,id),eq(accounts.providerId,'credential'))).returning({id:accounts.id});
       if(credential.length!==1)throw new ApiException('RELATED_RECORD_CONFLICT');
       await tx.delete(sessions).where(eq(sessions.userId,id));
+      await createStaffNotification(tx,id,'security.password_reset');
       await tx.insert(auditLogs).values({actorId:actor.id,action:'user.password_reset',entityType:'user',entityId:id});
       return user;
     });
