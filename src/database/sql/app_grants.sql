@@ -12,6 +12,7 @@ BEGIN
     REVOKE UPDATE, DELETE, TRUNCATE ON transaction_events, audit_logs FROM masar_app;
     -- Seeded system data is read-only at runtime except through admin features.
     GRANT DELETE ON role_permissions TO masar_app;
+    GRANT DELETE ON type_requirements TO masar_app;
   END IF;
 END;
 $$;

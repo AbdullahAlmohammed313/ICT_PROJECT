@@ -214,19 +214,20 @@ export function computeDurations(input: DurationInput, asOf: Date): Durations {
       .reduce((acc, i) => {
         const to = i.endedAt ?? asOf;
         const clipped = to > end ? end : to;
+        const start = i.startedAt < input.createdAt ? input.createdAt : i.startedAt;
         return (
-          acc + (clipped > i.startedAt ? seconds(i.startedAt, clipped) : 0)
+          acc + (clipped > start ? seconds(start, clipped) : 0)
         );
       }, 0);
 
   const elapsedSeconds = seconds(input.createdAt, end);
   // Closed periods that were later reopened (the final closure is after `end`).
   const closedSeconds = sumOf((s) => CLOSED.has(s));
-  const activeElapsedSeconds = elapsedSeconds - closedSeconds;
+  const activeElapsedSeconds = Math.max(0, elapsedSeconds - closedSeconds);
   const citizenWaitSeconds = sumOf((s) => s === 'WAITING_CITIZEN');
   const externalSeconds = sumOf((s) => s === 'AT_EXTERNAL');
   const adminSeconds =
-    activeElapsedSeconds - citizenWaitSeconds - externalSeconds;
+    Math.max(0, activeElapsedSeconds - citizenWaitSeconds - externalSeconds);
   const targetSeconds = input.targetDays * 86400;
   return {
     elapsedSeconds,
