@@ -93,6 +93,15 @@ describe('citizens', () => {
     expect(await q(ctx.db.owner, `select full_name_normalized from citizens where id=$1`, [cid])).toEqual([{ full_name_normalized: 'فاطمه الزهراء' }]);
   });
 
+  it('search treats LIKE wildcards as plain text (M-2, L-8)', async () => {
+    const total = async (path: string) => (await u.admin.get(path)).body.pagination.total;
+    expect(await total('/citizens?search=' + encodeURIComponent('زهراء'))).toBe(1);
+    for (const s of ['%', '_', '\\', 'ف%ه']) {
+      expect({ s, n: await total('/citizens?search=' + encodeURIComponent(s)) }).toEqual({ s, n: 0 });
+      expect({ s, n: await total('/audit-logs?search=' + encodeURIComponent(s)) }).toEqual({ s, n: s === '_' ? expect.any(Number) : 0 });
+    }
+  });
+
   it('rejects duplicates and malformed identifiers', async () => {
     expect((await u.clerk.post('/citizens', { fullName: 'شخص', nationalId: '09876543210', phone: '0933000000' })).body.code).toBe('DUPLICATE_NATIONAL_ID');
     expect((await u.clerk.post('/citizens', { fullName: 'شخص', nationalId: '123', phone: '0933000000' })).status).toBe(422);

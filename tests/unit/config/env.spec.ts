@@ -43,4 +43,11 @@ describe('validateEnvironment', () => {
   ])('rejects %s', (_name, input, message) => {
     expect(() => validateEnvironment(input as Record<string, unknown>)).toThrow(message);
   });
+
+  it.each([[undefined, false], ['', false], ['false', false], ['0', false], ['1', 1], [' 10.0.0.1 , 192.168.0.0/16,loopback', '10.0.0.1,192.168.0.0/16,loopback'], ['fd00::/8', 'fd00::/8']])('TRUST_PROXY %p becomes %p (H-2)', (value, expected) => {
+    expect(validateEnvironment({ ...base, TRUST_PROXY: value }).TRUST_PROXY).toBe(expected);
+  });
+  it.each(['true', '10', '-1', 'proxy.local', '10.0.0.1/33', '10.0.0.1/0', '10.0.0.1/8/8', '10.0.0.1,'])('rejects TRUST_PROXY %p', (value) => {
+    expect(() => validateEnvironment({ ...base, TRUST_PROXY: value })).toThrow(/TRUST_PROXY/);
+  });
 });

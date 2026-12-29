@@ -40,7 +40,7 @@ Canonical contract: `docs/contracts/openapi.v1.json` (**1.0.0-draft.26**, 102 op
 - `fieldErrors` appears only for DTO validation (422). Unknown fields appear as `field: "_form"`.
 - 404 is also returned for records outside the caller's scope.
 - `totalPages` is `0` when `total` is `0`.
-- `X-Request-Id` header on errors; the id is generated per error and is not tied to server logs.
+- `X-Request-Id` header on errors; the id is generated per error; 5xx ids appear in the server log.
 - Exceptions: `GET /transactions/:id/assignee-options` returns a plain array (≤ 100) in `data`; `GET /transaction-types/:id/requirements` returns an array without pagination; reports add `totalCount`, `period`, `generatedAt`.
 
 ## 4. Data formats
@@ -95,6 +95,7 @@ Canonical contract: `docs/contracts/openapi.v1.json` (**1.0.0-draft.26**, 102 op
 | FC-2 | Setting `access_token.upload_ttl_days` removed | `GET /settings` returns 3 keys | Remove the field from the settings page |
 | FC-3 | SSE stream added | `GET /notifications/stream` | Use it with polling fallback |
 | FC-4 | Generated client types must be regenerated from draft.26 | all | Verify the frontend contract hash matches the backend `openapi.v1.json` |
+| FC-5 | Bug fixes 2026-12-29, OpenAPI unchanged: report `occurredAt` is now ISO 8601 as documented; `fieldErrors` also appears for requirement lists, blank citizen names and list date filters; enum errors have a more specific message | `GET /reports` (movement, employee-detail, department-detail), 422 bodies | Remove any workaround that parsed the old `YYYY-MM-DD hh:mm:ss+03` text |
 
 ## 7. Stable guarantees the backend will keep
 

@@ -47,6 +47,12 @@ describe('GET /transactions filters, sorting and pagination', () => {
       expect({ qs, status: (await u.admin.get(`/transactions?${qs}`)).status }).toEqual({ qs, status: 422 });
   });
 
+  it('names the invalid date field (L-7)', async () => {
+    const fields = async (qs: string) => (await u.admin.get(`/transactions?${qs}`)).body.fieldErrors?.map((f: { field: string }) => f.field);
+    expect(await fields('createdFrom=2026-12-01T00:00:00')).toEqual(['createdFrom']);
+    expect(await fields('createdFrom=2026-12-02T00:00:00Z&createdTo=2026-12-01T00:00:00Z')).toEqual(['createdTo']);
+  });
+
   it('searches tracking number, subject and normalized citizen name; national ID only with private access', async () => {
     expect(ids(await u.admin.get(`/transactions?search=${legalTx.trackingNo.toLowerCase()}`))).toEqual([legalTx.id]);
     expect(ids(await u.admin.get(`/transactions?search=${encodeURIComponent('مستحقات')}`))).toEqual([financeTx.id]);

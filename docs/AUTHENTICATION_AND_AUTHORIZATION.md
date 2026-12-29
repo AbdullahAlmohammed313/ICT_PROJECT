@@ -38,7 +38,7 @@ sequenceDiagram
   B->>G: POST /auth/login {username,password}
   G->>G: @Public, but /auth/* requires trusted Origin
   G->>S: login(dto)
-  S->>L: check(socket IP, username) 30/IP, 10/user per 15 min
+  S->>L: check(client IP, username) 30/IP, 10/user per 15 min
   S->>DB: credential snapshot (user id, account id, hash)
   S->>BA: signInUsername(rememberMe)
   BA->>DB: verify hash, INSERT session
@@ -88,7 +88,7 @@ Session rows are deleted on: logout, ban (`/users/:id/disable`), admin password 
 
 | Limiter | File | Key | Limits | Scope |
 |---|---|---|---|---|
-| `LoginLimiter` | `src/modules/auth/login-limiter.service.ts` | HMAC of `req.socket.remoteAddress` and of username | 30 per IP and 10 per username per 15 min; max 10,000 buckets | login **and** change-password; counts successful attempts too; single process |
+| `LoginLimiter` | `src/modules/auth/login-limiter.service.ts` | HMAC of `req.ip` (socket address unless `TRUST_PROXY` is set) and of username | 30 per IP and 10 per username per 15 min; max 10,000 buckets | login **and** change-password; successful attempts are given back; single process |
 | `PublicRateLimitService` | `src/modules/public-tracking/public-rate-limit.service.ts` | `req.ip` | 60/min per IP, 600/min global | public tracking; single process |
 
 `trust proxy` is not configured, so behind a reverse proxy every client has the proxy's IP. See [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) H-2.

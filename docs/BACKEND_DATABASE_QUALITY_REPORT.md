@@ -2,6 +2,8 @@
 
 **Date:** 2026-12-19 · **Branch:** `dev` (HEAD `fa54217`, uncommitted test work) · **Scope:** backend, database, API, backend workflows. The frontend is out of scope.
 
+> **Update 2026-12-29:** the D-1 fix is applied in `src/` (`rawTimestamp()`). Re-run the same day on a throw-away PostgreSQL 18.7 cluster: `test:db` 42/42, `test:all:cov` 327/327 (95.37 % lines, 81.52 % branches). The results below predate the fix (Run A / Run B). A second round of fixes the same day (see TECHNICAL_DEBT, "Fixes applied 2026-12-29") passes `test:db` 42/42 and `test:all` 354/354.
+
 ## Executive summary
 
 - A real, executable backend test system now exists: **320 tests in 22 suites** (+ 42 existing DB tests + 1 e2e), running against a real, isolated PostgreSQL 17 and the real Nest application. No new dependencies were added.

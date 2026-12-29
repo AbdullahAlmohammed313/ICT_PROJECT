@@ -2,7 +2,7 @@ import { Injectable,Logger,OnModuleInit,OnModuleDestroy } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import { transactions } from '../../database/schema/index.js';
-import { transactionTimeExpressions } from '../transactions/transaction-time-sql.js';
+import { databaseNow,transactionTimeExpressions } from '../transactions/transaction-time-sql.js';
 @Injectable()
 export class DeadlineNotificationsService implements OnModuleInit,OnModuleDestroy{
  private readonly logger=new Logger(DeadlineNotificationsService.name);
@@ -18,7 +18,7 @@ export class DeadlineNotificationsService implements OnModuleInit,OnModuleDestro
    await this.database.db.transaction(async tx=>{
     const lock=await tx.execute<{locked:boolean}>(sql`select pg_try_advisory_xact_lock(873202602) as locked`);
     if(!lock.rows[0]?.locked)return;
-    const {administrativeSeconds}=transactionTimeExpressions(new Date());
+    const {administrativeSeconds}=transactionTimeExpressions(databaseNow);
     const result=await tx.execute<{recipient:string}>(sql`
       with candidates as (
         select ${transactions.id} as id,${transactions.trackingNo} as tracking,

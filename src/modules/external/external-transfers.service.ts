@@ -2,6 +2,7 @@ import { createTransactionNotification } from '../notifications/notification-wri
 import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common';
 import { and,count,desc,eq,isNull,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
+import { rawTimestamp } from '../../database/raw-timestamp.js';
 import { auditLogs,departments,documentRequests,externalEntities,externalTransfers,statusIntervals,transactionEvents,transactions,users } from '../../database/schema/index.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import type { PageQueryDto } from '../../common/http/page-query.dto.js';
@@ -55,7 +56,8 @@ export class ExternalTransfersService{
       if(t.status!==(send?'IN_PROGRESS':'AT_EXTERNAL'))throw new ApiException('INVALID_TRANSITION');
       const [request]=await tx.select({id:documentRequests.id}).from(documentRequests).where(and(eq(documentRequests.transactionId,id),isNull(documentRequests.closedAt))).limit(1);
       if(send&&request)throw new ApiException('OPEN_DOCUMENT_REQUEST');
-      const {rows:[{at}]}=await tx.execute<{at:Date}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
+      const {rows:[{at:rawAt}]}=await tx.execute<{at:string}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
+      const at=rawTimestamp(rawAt);
       const status=send?'AT_EXTERNAL':'IN_PROGRESS';
       const [event]=await tx.insert(transactionEvents).values({transactionId:id,type:send?'SENT_EXTERNAL':'RETURNED_EXTERNAL',actorType:'USER',actorUserId:a.id,actorDepartmentId:a.departmentId,fromStatus:t.status,toStatus:status,fromDepartmentId:t.currentDepartmentId,fromUserId:t.currentUserId,occurredAt:at,note:'reason' in dto?dto.reason:dto.note??null}).returning({id:transactionEvents.id});
       if(send&&'externalEntityId' in dto){

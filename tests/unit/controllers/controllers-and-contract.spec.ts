@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { EventEmitter } from 'node:events';
 import { execFileSync } from 'node:child_process';
-import { ServiceUnavailableException } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import spec from '../../../docs/contracts/openapi.v1.json';
 import { ACCESS } from '../../../src/common/auth/access.decorators';
@@ -60,11 +60,30 @@ describe('NotificationStreamService', () => {
     expect(stop).toHaveBeenCalled();
     expect(completed).toBe(true);
   });
-  it('survives an unavailable listener (no reconnect is attempted — M-1)', async () => {
-    const listen = jest.fn().mockRejectedValue(new Error('down'));
-    const svc = new NotificationStreamService({ listenStaffUpdates: listen } as never);
-    await expect(svc.onModuleInit()).resolves.toBeUndefined();
-    expect(listen).toHaveBeenCalledTimes(1);
+  it('retries with backoff when unavailable or lost, and stops on destroy (M-1)', async () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      let lost: () => void = () => undefined;
+      const up = async (_f: unknown, onLost: () => void) => { lost = onLost; return jest.fn(); };
+      const listen = jest.fn(up).mockRejectedValueOnce(new Error('down')).mockRejectedValueOnce(new Error('down'));
+      const svc = new NotificationStreamService({ listenStaffUpdates: listen } as never);
+      await expect(svc.onModuleInit()).resolves.toBeUndefined();
+      expect(listen).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(listen).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(1999);
+      expect(listen).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(listen).toHaveBeenCalledTimes(3); // connected, delay reset
+      lost();
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(listen).toHaveBeenCalledTimes(4);
+      lost();
+      svc.onModuleDestroy();
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(listen).toHaveBeenCalledTimes(4);
+    } finally { warn.mockRestore(); jest.useRealTimers(); }
   });
 });
 

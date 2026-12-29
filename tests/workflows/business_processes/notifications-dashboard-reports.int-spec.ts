@@ -212,6 +212,13 @@ describe('reports (15 kinds)', () => {
     expect((await report(u.admin, `kind=department-detail&entityId=${ctx.seed.dept.legal}`)).pagination.total).toBe(4);
   });
 
+  it('occurredAt is ISO 8601 as the contract requires (N-2)', async () => {
+    for (const qs of [`kind=movement&transactionId=${T.t1.id}`, `kind=employee-detail&entityId=${ctx.seed.user.legalhead}`, `kind=department-detail&entityId=${ctx.seed.dept.legal}`]) {
+      const rows = (await report(u.admin, qs)).data as { occurredAt: string }[];
+      expect(rows.length).toBeGreaterThan(0);
+      for (const r of rows) expect(r.occurredAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+    }
+  });
   it('citizen reports pseudonymize names without citizen.view_full', async () => {
     const full = await report(u.admin, 'kind=citizens');
     expect(full.data.map((r: { label: string }) => r.label)).toEqual(expect.arrayContaining(['أحمد محمد العلي']));

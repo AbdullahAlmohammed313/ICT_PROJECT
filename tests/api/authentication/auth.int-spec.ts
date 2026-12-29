@@ -1,4 +1,6 @@
 import request from 'supertest';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { LoginLimiter } from '../../../src/modules/auth/login-limiter.service';
 import { TEST_PASSWORD } from '../../fixtures/seed';
 import { Api, CITIZEN_ORIGIN, STAFF_ORIGIN, cookieFrom, login, q, startApp, type TestContext } from '../../helpers/test-app';
 
@@ -108,6 +110,11 @@ describe('session lifecycle', () => {
     expect(refreshed.body.data.id).toBe(ctx.seed.user.admin);
     const afterRefresh = (await q<{ expires_at: Date }>(ctx.db.owner, `select expires_at from sessions where user_id=$1`, [ctx.seed.user.admin]))[0].expires_at;
     expect(afterRefresh.getTime()).toBeGreaterThan(afterMe.getTime());
+    // Express also routes other spellings of the path, so they must renew too (N-1).
+    await q(ctx.db.owner, `update sessions set expires_at=expires_at-interval '10 minutes', updated_at=updated_at-interval '10 minutes' where user_id=$1`, [ctx.seed.user.admin]);
+    expect((await admin.post('/AUTH/refresh/')).status).toBe(200);
+    const again = (await q<{ expires_at: Date }>(ctx.db.owner, `select expires_at from sessions where user_id=$1`, [ctx.seed.user.admin]))[0].expires_at;
+    expect(again.getTime()).toBeGreaterThanOrEqual(afterRefresh.getTime());
   });
 
   it('GET /auth/profile resolves role and unit labels', async () => {
@@ -170,6 +177,24 @@ describe('POST /auth/change-password', () => {
 });
 
 describe('login rate limiting (single process)', () => {
+  it('uses the forwarded client address only when a proxy is trusted (H-2)', async () => {
+    const ips: string[] = [];
+    const limiter = ctx.app.get(LoginLimiter);
+    const spy = jest.spyOn(limiter, 'check').mockImplementation((ip) => { ips.push(ip); });
+    const express = ctx.app as NestExpressApplication;
+    const attempt = () => request(ctx.server).post('/auth/login').set('Origin', STAFF_ORIGIN).set('X-Forwarded-For', '6.6.6.6, 203.0.113.7').send({ username: 'nobody', password: 'wrong-password-x' });
+    try {
+      await attempt();
+      express.set('trust proxy', 1);
+      await attempt();
+    } finally { express.set('trust proxy', false); spy.mockRestore(); }
+    expect(ips[0]).toMatch(/127\.0\.0\.1|::1/);
+    expect(ips[1]).toBe('203.0.113.7'); // the client-supplied left entry is ignored
+  });
+  it('rejects an uppercase login path with a foreign Origin (N-1)', async () => {
+    const res = await request(ctx.server).post('/AUTH/login').set('Origin', 'http://evil.test').send({ username: 'clerk', password: TEST_PASSWORD });
+    expect(res.status).toBe(403);
+  });
   it('blocks the 11th attempt for one username within 15 minutes with 429', async () => {
     const statuses: number[] = [];
     for (let i = 0; i < 11; i++) statuses.push((await loginRaw({ username: 'winhead', password: 'wrong-password-x' })).status);

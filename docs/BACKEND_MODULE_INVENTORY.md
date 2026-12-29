@@ -224,7 +224,7 @@ There are **no unit or e2e tests for the Nest services, guards or controllers**.
 
 ## 7. Database inventory summary
 
-30 tables, 15 enums, 11 trigger functions, 18 triggers (3 BEFORE INSERT core triggers, 6 deferred invariant constraint triggers, 5 user/department guards of which 1 is deferred, 4 append-only), 1 EXCLUDE constraint, 8 migrations. Details: [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+30 tables, 14 enums, 11 trigger functions, 18 triggers (3 BEFORE INSERT core triggers, 6 deferred invariant constraint triggers, 5 user/department guards of which 1 is deferred, 4 append-only), 1 EXCLUDE constraint, 9 migrations. Details: [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
 
 ## 8. Important queries
 

@@ -1,6 +1,7 @@
 import { Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,count,desc,eq,inArray,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
+import { rawTimestamp } from '../../database/raw-timestamp.js';
 import { alias } from 'drizzle-orm/pg-core';
 import { assignments,departments,departmentVisits,statusIntervals,transactionEvents,transactions,users } from '../../database/schema/index.js';
 import { loadTransactionActor } from './transaction-actor.js';
@@ -35,14 +36,16 @@ export class TransactionHistoryService{
       const where=and(eq(assignments.transactionId,id),q.search?.trim()?sql`strpos(${users.name},${q.search.trim()})>0`:undefined);
       const [{total}]=await tx.select({total:count()}).from(assignments).innerJoin(users,eq(users.id,assignments.userId)).where(where);
       const rows=await tx.select({id:sql<string>`${assignments.id}::text`,userId:assignments.userId,userName:users.name,departmentName:departments.name,assignedAt:assignments.assignedAt,receivedAt:assignments.receivedAt,endedAt:assignments.endedAt}).from(assignments).innerJoin(users,eq(users.id,assignments.userId)).innerJoin(departmentVisits,eq(departmentVisits.id,assignments.visitId)).innerJoin(departments,eq(departments.id,departmentVisits.departmentId)).where(where).orderBy(desc(assignments.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
-      const {rows:[{asOf}]}=await tx.execute<{asOf:Date}>(sql`select clock_timestamp() as "asOf"`);
+      const {rows:[{asOf:rawAsOf}]}=await tx.execute<{asOf:string}>(sql`select clock_timestamp() as "asOf"`);
+      const asOf=rawTimestamp(rawAsOf);
       return paginated(rows.map(r=>({...r,receiptWaitSeconds:seconds(r.assignedAt,r.receivedAt??r.endedAt??asOf),responsibilitySeconds:r.receivedAt?seconds(r.receivedAt,r.endedAt??asOf):0})),q.page,q.pageSize,total);
     },{isolationLevel:'repeatable read',accessMode:'read only'});
   }
   async time(actor:StaffPrincipal,id:string){
     return this.database.db.transaction(async tx=>{
       const t=await this.visible(tx,actor,id);
-      const {rows:[{asOf}]}=await tx.execute<{asOf:Date}>(sql`select greatest(clock_timestamp(),(select last_event_at from transactions where id=${id})) as "asOf"`);
+      const {rows:[{asOf:rawAsOf}]}=await tx.execute<{asOf:string}>(sql`select greatest(clock_timestamp(),(select last_event_at from transactions where id=${id})) as "asOf"`);
+      const asOf=rawTimestamp(rawAsOf);
       const intervals=await tx.select({status:statusIntervals.status,startedAt:statusIntervals.startedAt,endedAt:statusIntervals.endedAt}).from(statusIntervals).where(eq(statusIntervals.transactionId,id)).orderBy(asc(statusIntervals.id));
       return {asOf,...computeDurations({...t,intervals},asOf),reviewSeconds:intervals.filter(i=>i.status==='DOCUMENTS_REVIEW'||i.status==='REOPENED_REVIEW').reduce((n,i)=>n+seconds(i.startedAt,i.endedAt??asOf),0)};
     },{isolationLevel:'repeatable read',accessMode:'read only'});
@@ -50,7 +53,8 @@ export class TransactionHistoryService{
   async visits(actor:StaffPrincipal,id:string,q:PageQueryDto){
     return this.database.db.transaction(async tx=>{
       await this.visible(tx,actor,id);
-      const {rows:[{asOf}]}=await tx.execute<{asOf:Date}>(sql`select greatest(clock_timestamp(),(select last_event_at from transactions where id=${id})) as "asOf"`);
+      const {rows:[{asOf:rawAsOf}]}=await tx.execute<{asOf:string}>(sql`select greatest(clock_timestamp(),(select last_event_at from transactions where id=${id})) as "asOf"`);
+      const asOf=rawTimestamp(rawAsOf);
       const where=and(eq(departmentVisits.transactionId,id),q.search?.trim()?sql`strpos(${departments.name},${q.search.trim()})>0`:undefined);
       const [{total}]=await tx.select({total:count()}).from(departmentVisits).innerJoin(departments,eq(departments.id,departmentVisits.departmentId)).where(where);
       const visits=await tx.select({id:departmentVisits.id,departmentId:departmentVisits.departmentId,departmentName:departments.name,visitNo:departmentVisits.visitNo,arrivedAt:departmentVisits.arrivedAt,leftAt:departmentVisits.leftAt}).from(departmentVisits).innerJoin(departments,eq(departments.id,departmentVisits.departmentId)).where(where).orderBy(asc(departmentVisits.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);

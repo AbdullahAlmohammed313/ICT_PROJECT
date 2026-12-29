@@ -153,7 +153,7 @@ From `0006` + `0007` + `roles.sql` default privileges: `SELECT, INSERT, UPDATE` 
 - **Drizzle query builder** for nearly everything; `sql` template fragments for scope predicates, clocks and locks.
 - **Raw SQL strings** (still parameterized through `sql```) in `ReportsService` (CTE `visible` + per-kind query) and `DeadlineNotificationsService`.
 - **Pagination:** `count()` query plus `LIMIT/OFFSET`, stable secondary order by id. Reports clamp page to the last page.
-- **Search:** `strpos(lower(col), lower($q)) > 0` (case-insensitive substring). Citizen national id / phone is an exact match (only with `citizen.view_full`).
+- **Search:** `strpos(lower(col), lower($q)) > 0` (case-insensitive substring), except `GET /citizens`, which uses escaped `LIKE` so the trigram index applies. Citizen national id / phone is an exact match (only with `citizen.view_full`).
 - **Scope predicates:** SQL `EXISTS` sub-queries over `assignments`, `department_visits`, `departments` (`src/common/auth/scope.ts`).
 
 ## 9. Data integrity assessment (summary)
@@ -162,8 +162,6 @@ Strong: closed/open consistency, single holder, projection consistency, append-o
 
 Weak or missing (details and severities in [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)):
 
-- No index on `transactions.submitter_citizen_id`, which the daily-limit drift check filters on under the global lock.
-- The trigram index on `citizens.full_name_normalized` is not used by `strpos()` searches.
 - `tracking_no` format, `notifications.type` and `settings.value` shape are only validated in the app.
 - `WINDOW_CLERK` must sit in the single-window department: application rule only (no trigger).
 - `departments_validate_head` does not check the head's role permissions (app-only via `eligibleRecipient`).

@@ -164,6 +164,7 @@ export const transactions = pgTable(
       t.status,
     ),
     index('transactions_citizen_idx').on(t.citizenId, t.createdAt),
+    index('transactions_submitter_idx').on(t.submitterCitizenId, t.createdAt),
     index('transactions_type_created_idx').on(t.typeId, t.createdAt),
     index('transactions_created_at_idx').on(t.createdAt),
     index('transactions_closed_at_idx').on(t.closedAt),

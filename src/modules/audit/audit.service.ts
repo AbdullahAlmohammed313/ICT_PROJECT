@@ -4,6 +4,7 @@ import type { StaffPrincipal } from '../../common/auth/principal.js';
 import { Injectable,NotFoundException } from '@nestjs/common';
 import { and,count,desc,eq,gte,ilike,lt,or,isNotNull } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
+import { containsPattern } from '../../database/like-pattern.js';
 import { auditLogs,users } from '../../database/schema/index.js';
 import { paginated } from '../../common/http/api-response.js';
 import type { AuditQueryDto } from './dto/audit-query.dto.js';
@@ -23,7 +24,7 @@ export class AuditService{
   async list(actor:StaffPrincipal,q:AuditQueryDto){
     const from=q.from?new Date(q.from):undefined,to=q.to?new Date(q.to):undefined;
     if((from&&to&&from>=to)||!Number.isFinite(from?.getTime()??0)||!Number.isFinite(to?.getTime()??0))throw new ApiException('AUDIT_FILTER_INVALID');
-    const search=q.search?.trim(),pattern=search?'%'+search+'%':undefined;
+    const search=q.search?.trim(),pattern=search?containsPattern(search):undefined;
     const where=and(isNotNull(auditLogs.actorId),q.actorId?eq(auditLogs.actorId,q.actorId):undefined,q.action?eq(auditLogs.action,q.action):undefined,q.entityType?eq(auditLogs.entityType,q.entityType):undefined,from?gte(auditLogs.createdAt,from):undefined,to?lt(auditLogs.createdAt,to):undefined,pattern?or(ilike(auditLogs.action,pattern),ilike(auditLogs.entityType,pattern),ilike(auditLogs.entityId,pattern),ilike(users.name,pattern)):undefined);
     return this.db.db.transaction(async tx=>{
       requireAll(await loadTransactionActor(tx,actor),'audit.view');

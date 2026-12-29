@@ -62,7 +62,7 @@ Frontend changes required by backend work are written up in [FRONTEND_INTEGRATIO
 ## 5. Size at inspection
 
 - 19 Nest modules, 21 controllers, **102 HTTP operations** (matches the 102 operations in OpenAPI `1.0.0-draft.26`, checked with `node scripts/audit-contract-routes.mjs`, no issues).
-- 30 database tables, 15 enums, 8 migrations (`0000`–`0007`).
+- 30 database tables, 14 enums, 9 migrations (`0000`–`0008`).
 - ~4,000 lines of application TypeScript (dense style, often one statement per line).
 - `npx tsc --noEmit` produced no errors at inspection time.
 

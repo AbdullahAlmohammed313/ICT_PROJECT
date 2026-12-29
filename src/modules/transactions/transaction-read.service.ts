@@ -1,11 +1,12 @@
-import { transactionTimeExpressions } from './transaction-time-sql.js';
-import { Injectable,NotFoundException,UnprocessableEntityException } from '@nestjs/common';
+import { databaseNow,transactionTimeExpressions } from './transaction-time-sql.js';
+import { Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,count,desc,eq,gte,lt,or,sql,type SQL } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import { citizens,departments,transactionTypes,transactions,users } from '../../database/schema/index.js';
 import { transactionReadScope,canViewCitizenPrivate } from '../../common/auth/scope.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import type { AdminTx } from '../../common/auth/admin-transaction.js';
+import { RequestValidationException } from '../../common/errors/validation-exception.js';
 import { paginated } from '../../common/http/api-response.js';
 import type { TransactionQueryDto } from './dto/transaction-query.dto.js';
 import { loadTransactionActor } from './transaction-actor.js';
@@ -18,12 +19,15 @@ export class TransactionReadService{
   constructor(private readonly database:DatabaseService){}
   async list(actor:StaffPrincipal,q:TransactionQueryDto,mode:'all'|'inbox'|'mine'='all'){
     const search=q.search?.trim();const from=q.createdFrom?new Date(q.createdFrom):null,to=q.createdTo?new Date(q.createdTo):null;
-    if((q.createdFrom&&!/(?:Z|[+-]\d{2}:\d{2})$/i.test(q.createdFrom))||(q.createdTo&&!/(?:Z|[+-]\d{2}:\d{2})$/i.test(q.createdTo))||(from&&!Number.isFinite(from.getTime()))||(to&&!Number.isFinite(to.getTime()))||(from&&to&&from>=to))throw new UnprocessableEntityException();
+    const invalid=(raw:string|undefined,date:Date|null)=>!!raw&&(!/(?:Z|[+-]\d{2}:\d{2})$/i.test(raw)||!Number.isFinite(date?.getTime()));
+    const dateErrors=[...(invalid(q.createdFrom,from)?['createdFrom']:[]),...(invalid(q.createdTo,to)?['createdTo']:[])];
+    if(!dateErrors.length&&from&&to&&from>=to)dateErrors.push('createdTo');
+    if(dateErrors.length)throw new RequestValidationException(dateErrors.map(field=>({field,message:'التاريخ أو الفترة الزمنية غير صالحة.'})));
     const normalizedSearch=search?normalizeName(search):'';
     return this.database.db.transaction(async tx=>{
     const live=await loadTransactionActor(tx,actor);
     const holder=or(eq(transactions.currentUserId,actor.id),sql`(${transactions.currentUserId} is null and exists(select 1 from ${departments} where ${departments.id}=${transactions.currentDepartmentId} and ${departments.headUserId}=${actor.id}))`);
-    const {administrativeSeconds}=transactionTimeExpressions(new Date());
+    const {administrativeSeconds}=transactionTimeExpressions(databaseNow);
     const where=and(transactionReadScope(live),
       q.overdueClock==='admin'?and(holder,sql`${transactions.status} not in ('COMPLETED','REJECTED','CANCELLED')`,sql`${administrativeSeconds}>${transactions.targetDays}*86400`):undefined,
       mode==='inbox'?and(eq(transactions.status,'TRANSFERRED'),holder):mode==='mine'?eq(transactions.currentUserId,actor.id):undefined,

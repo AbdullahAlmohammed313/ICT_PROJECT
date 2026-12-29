@@ -2,6 +2,7 @@ import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common'
 import { and,count,desc,eq,sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { DatabaseService } from '../../database/database.service.js';
+import { rawTimestamp } from '../../database/raw-timestamp.js';
 import { auditLogs,citizens,communications,transactionEvents,transactions,users } from '../../database/schema/index.js';
 import { communicationChannel } from '../../database/schema/enums.js';
 import { transactionCurrentScope,transactionReadScope } from '../../common/auth/scope.js';
@@ -62,7 +63,8 @@ export class CommunicationsService{
       if(!validOutcomes[dto.channel].includes(dto.outcome))throw new ApiException('INVALID_COMMUNICATION_OUTCOME');
       const contactValue=dto.channel==='WHATSAPP'?(r.whatsappPhone??r.phone):['PHONE','SMS'].includes(dto.channel)?r.phone:null;
       const note=dto.note?.trim()||null,communicationId=randomUUID();
-      const {rows:[{at}]}=await tx.execute<{at:Date}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
+      const {rows:[{at:rawAt}]}=await tx.execute<{at:string}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
+      const at=rawTimestamp(rawAt);
       const [event]=await tx.insert(transactionEvents).values({transactionId:id,type:'COMMUNICATION_LOGGED',actorType:'USER',actorUserId:a.id,actorDepartmentId:a.departmentId,fromStatus:r.status,toStatus:r.status,occurredAt:at,details:{communicationId,channel:dto.channel,outcome:dto.outcome}}).returning({id:transactionEvents.id});
       await tx.insert(communications).values({id:communicationId,transactionId:id,actorUserId:a.id,channel:dto.channel,outcome:dto.outcome,contactValue,note,occurredAt:at,eventId:event.id});
       await tx.update(transactions).set({lastEventAt:at,updatedAt:at}).where(eq(transactions.id,id));

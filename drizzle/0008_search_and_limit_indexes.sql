@@ -1,0 +1,2 @@
+CREATE INDEX "citizens_whatsapp_phone_idx" ON "citizens" USING btree ("whatsapp_phone");--> statement-breakpoint
+CREATE INDEX "transactions_submitter_idx" ON "transactions" USING btree ("submitter_citizen_id","created_at");

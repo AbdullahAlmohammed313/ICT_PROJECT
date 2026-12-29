@@ -94,6 +94,9 @@ describe('transaction types and requirements', () => {
     expect((await u.admin.put(`/transaction-types/${typeId}/requirements`, [{ documentTypeId: randomUUID(), isMandatory: true, notes: null, sortOrder: 1 }])).body.code).toBe('INACTIVE_DESTINATION');
     expect((await u.admin.put(`/transaction-types/${typeId}/requirements`, { documentTypeId: ctx.seed.docType })).status).toBe(422);
     expect((await u.admin.put(`/transaction-types/${typeId}/requirements`, [{ documentTypeId: ctx.seed.docType, isMandatory: true, notes: null, sortOrder: 1, extra: 1 }])).status).toBe(422);
+    const bad = async (body: unknown) => (await u.admin.put(`/transaction-types/${typeId}/requirements`, body)).body.fieldErrors?.map((f: { field: string }) => f.field);
+    expect(await bad({ documentTypeId: ctx.seed.docType })).toEqual(['_form']);
+    expect(await bad([{ documentTypeId: 'x', isMandatory: true, notes: null, sortOrder: 1 }])).toEqual(['documentTypeId']);
     const ok = await u.admin.put(`/transaction-types/${typeId}/requirements`, [{ documentTypeId: ctx.seed.docType, isMandatory: true, notes: 'أصل وصورة', sortOrder: 1 }]);
     expect(ok.status).toBe(200);
     expect(ok.body.data).toEqual([{ documentTypeId: ctx.seed.docType, isMandatory: true, notes: 'أصل وصورة', sortOrder: 1 }]);

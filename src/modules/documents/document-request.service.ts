@@ -1,6 +1,7 @@
 import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,count,desc,eq,isNull,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
+import { rawTimestamp } from '../../database/raw-timestamp.js';
 import { auditLogs,citizenAccessTokens,documentRequests,documentTypes,requestedDocuments,statusIntervals,transactionEvents,transactionTypes,transactions } from '../../database/schema/index.js';
 import { transactionReadScope,transactionCurrentScope } from '../../common/auth/scope.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
@@ -49,7 +50,8 @@ export class DocumentRequestService{
     if(!t)throw new NotFoundException();
     if(t.currentUserId!==a.id)throw new ForbiddenException();
     if(t.lastEventAt.getTime()!==new Date(version.expectedLastEventAt).getTime())throw new ApiException('STALE_TRANSACTION');
-    const {rows:[{at}]}=await tx.execute<{at:Date}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
+    const {rows:[{at:rawAt}]}=await tx.execute<{at:string}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
+    const at=rawTimestamp(rawAt);
     return {a,t,at};
   }
   async cancel(actor:StaffPrincipal,requestId:string,dto:DocumentRequestReasonDto){

@@ -1,12 +1,14 @@
 import { loadTransactionActor } from '../transactions/transaction-actor.js';
 import { lockAdmin } from '../../common/auth/admin-transaction.js';
-import { ForbiddenException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { asc, count, eq, or, sql } from 'drizzle-orm';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { asc, count, eq, like, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
+import { containsPattern } from '../../database/like-pattern.js';
 import { citizens, auditLogs } from '../../database/schema/index.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import { canViewCitizenPrivate } from '../../common/auth/scope.js';
 import { ApiException } from '../../common/errors/api-exception.js';
+import { RequestValidationException } from '../../common/errors/validation-exception.js';
 import { paginated } from '../../common/http/api-response.js';
 import type { PageQueryDto } from '../../common/http/page-query.dto.js';
 import type { CreateCitizenDto, UpdateCitizenDto } from './dto/citizen.dto.js';
@@ -27,6 +29,7 @@ function duplicate(error:unknown):never {
   if(cause?.code==='23505'&&cause.constraint?.includes('national_id'))throw new ApiException('DUPLICATE_NATIONAL_ID');
   throw error;
 }
+const blankName=()=>new RequestValidationException([{field:'fullName',message:'هذا الحقل مطلوب.'}]);
 @Injectable()
 export class CitizensService {
   constructor(private readonly database:DatabaseService){}
@@ -35,7 +38,7 @@ export class CitizensService {
     const normalized=normalizeName(search??'');
     return this.database.db.transaction(async tx=>{
       staff=await loadTransactionActor(tx,staff);ensure(staff);
-    const condition=search ? or(normalized?sql`strpos(${citizens.fullNameNormalized}, ${normalized}) > 0`:sql`false`,...(canViewCitizenPrivate(staff)?[eq(citizens.nationalId,normalizeDigits(search)),eq(citizens.phone,normalizePhone(search)),eq(citizens.whatsappPhone,normalizePhone(search))]:[])):undefined;
+    const condition=search ? or(normalized?like(citizens.fullNameNormalized,containsPattern(normalized)):sql`false`,...(canViewCitizenPrivate(staff)?[eq(citizens.nationalId,normalizeDigits(search)),eq(citizens.phone,normalizePhone(search)),eq(citizens.whatsappPhone,normalizePhone(search))]:[])):undefined;
       const [{total}]=await tx.select({total:count()}).from(citizens).where(condition);
       const rows=await tx.select(detail).from(citizens).where(condition).orderBy(asc(citizens.fullNameNormalized),asc(citizens.id)).limit(q.pageSize).offset((q.page-1)*q.pageSize);
       return paginated(rows.map(r=>safe(r,staff)),q.page,q.pageSize,total);
@@ -52,7 +55,7 @@ export class CitizensService {
   async create(staff:StaffPrincipal,dto:CreateCitizenDto) {
     ensure(staff,true);
     const fullNameNormalized=normalizeName(dto.fullName);
-    if(!fullNameNormalized)throw new UnprocessableEntityException();
+    if(!fullNameNormalized)throw blankName();
     try {
       return await this.database.db.transaction(async tx=>{
         await lockAdmin(tx,staff,'citizen.manage');staff=await loadTransactionActor(tx,staff);ensure(staff,true);
@@ -65,7 +68,7 @@ export class CitizensService {
   async update(staff:StaffPrincipal,id:string,dto:UpdateCitizenDto) {
     ensure(staff,true);
     const patch:Partial<typeof citizens.$inferInsert>={};
-    if(dto.fullName!==undefined){patch.fullName=dto.fullName;patch.fullNameNormalized=normalizeName(dto.fullName);if(!patch.fullNameNormalized)throw new UnprocessableEntityException();}
+    if(dto.fullName!==undefined){patch.fullName=dto.fullName;patch.fullNameNormalized=normalizeName(dto.fullName);if(!patch.fullNameNormalized)throw blankName();}
     if(dto.nationalId!==undefined)patch.nationalId=dto.nationalId;
     if(dto.phone!==undefined)patch.phone=dto.phone;
     if(dto.whatsappPhone!==undefined)patch.whatsappPhone=dto.whatsappPhone;

@@ -15,31 +15,33 @@ Apart from D-1: authorization is enforced server-side on every route, history is
 
 | ID | Severity | Type | Title |
 |---|---|---|---|
-| **D-1** | **CRITICAL** | **Confirmed by execution** | **Raw-SQL timestamps are strings (drizzle 0.45.4): registration and most commands return 500** |
+| **D-1** | **CRITICAL** | **Confirmed by execution, fixed 2026-12-29 (verified on PostgreSQL 18.7: 327/327)** | **Raw-SQL timestamps are strings (drizzle 0.45.4): registration and most commands return 500** |
+| N-1 | MEDIUM | Confirmed (test), **fixed 2026-12-29** | `/AUTH/login` skipped the trusted-Origin check |
+| N-2 | LOW | Confirmed (test), **fixed 2026-12-29** | Report `occurredAt` returned as PostgreSQL text, not ISO |
 | H-1 | HIGH | Confirmed gap | Document request workflow removed; only list/detail/cancel remain |
-| H-2 | HIGH | Potential (deployment) | Rate limiters keyed on socket IP without `trust proxy`; in-memory only |
+| H-2 | HIGH | Potential (deployment), **proxy part fixed 2026-12-29**; counters still per process | Rate limiters keyed on socket IP without `trust proxy`; in-memory only |
 | H-3 | HIGH | Potential (scale) | Single global advisory lock serializes every write in the system |
-| M-1 | MEDIUM | Confirmed | Notification LISTEN connection never reconnects |
-| M-2 | MEDIUM | Confirmed | Trigram index unusable by `strpos()` searches |
-| M-3 | MEDIUM | Confirmed | No index on `transactions.submitter_citizen_id` used under the global lock |
+| M-1 | MEDIUM | Confirmed, **fixed 2026-12-29** | Notification LISTEN connection never reconnects |
+| M-2 | MEDIUM | Confirmed, **fixed 2026-12-29** | Trigram index unusable by `strpos()` searches |
+| M-3 | MEDIUM | Confirmed, **fixed 2026-12-29** | No index on `transactions.submitter_citizen_id` used under the global lock |
 | M-4 | MEDIUM | Potential (scale) | Per-row correlated clock sub-queries in dashboard, reports, list filter, deadline scanner |
-| M-5 | MEDIUM | Confirmed | Login limiter counts successful logins; shared with password change |
+| M-5 | MEDIUM | Confirmed, **fixed 2026-12-29** | Login limiter counts successful logins; shared with password change |
 | M-6 | MEDIUM | Confirmed | Failed sign-ins invisible in audit reader; IP/user agent never recorded |
 | M-7 | MEDIUM | Confirmed | No idempotency for registration |
-| M-8 | MEDIUM | Confirmed | 5xx errors are logged without exception details |
+| M-8 | MEDIUM | Confirmed, **fixed 2026-12-29** | 5xx errors are logged without exception details |
 | M-9 | MEDIUM | Confirmed | No automated tests for Nest services, guards or controllers |
 | L-1 | LOW | Confirmed | Documentation and contract drift |
 | L-2 | LOW | Confirmed | Unused dependencies, env vars, error codes, tables/columns |
 | L-3 | LOW | Confirmed | Deadline warning/overdue notifications fire once per transaction per recipient forever |
 | L-4 | LOW | Confirmed | Notes and communications advance the version token, causing extra STALE conflicts |
-| L-5 | LOW | Confirmed | App clock used for some duration filters instead of DB clock |
+| L-5 | LOW | Confirmed, **fixed 2026-12-29** | App clock used for some duration filters instead of DB clock |
 | L-6 | LOW | Confirmed, **fixed 2026-12-19** (test config) | `test:e2e` Jest config lacked the `.js` module mapper |
-| L-7 | LOW | Confirmed | Inconsistent validation error shape for array bodies and some 422s |
-| L-8 | LOW | Confirmed | Audit search uses ILIKE without escaping `%`/`_` |
+| L-7 | LOW | Confirmed, **fixed 2026-12-29** | Inconsistent validation error shape for array bodies and some 422s |
+| L-8 | LOW | Confirmed, **fixed 2026-12-29** | Audit search uses ILIKE without escaping `%`/`_` |
 | L-9 | LOW | Confirmed | `src/database/sql/app_grants.sql` drifted from migration 0006 |
 | L-10 | LOW | Confirmed | `common/` depends on a feature module (`transaction-actor`) |
 | L-11 | LOW | Potential | Principal loaded twice per request (guard, then service) |
-| L-12 | LOW | Confirmed (test) | `isIn` validation errors lack a specific Arabic message |
+| L-12 | LOW | Confirmed (test), **fixed 2026-12-29** | `isIn` validation errors lack a specific Arabic message |
 | I-6 | INFO | Confirmed (test) | State/scope checks run before the version check (clients may see INVALID_TRANSITION/403 instead of STALE) |
 | I-7 | INFO | Confirmed (analysis) | `LAST_ADMIN` service branches are unreachable via the API (DB trigger remains the guard) |
 | I-1 | INFO | Policy | Window clerk can cancel any open transaction organization-wide |
@@ -47,6 +49,27 @@ Apart from D-1: authorization is enforced server-side on every route, history is
 | I-3 | INFO | Design | Department head cannot be set at creation |
 | I-4 | INFO | Design | No security headers, body-size limits or API versioning configured |
 | I-5 | INFO | Design | Daily counters never decremented; drift blocks registration |
+
+## Fixes applied 2026-12-29
+
+The detailed sections below describe the code **before** these fixes. Verified on a disposable PostgreSQL 18.7: `test:db` 42/42, `test:all` 354/354, contract audit 102/102.
+
+| ID | Fix |
+|---|---|
+| N-1 | `StaffAccessGuard` lower-cases the path before the `/auth/` check, as Express routing is case-insensitive. `/auth/refresh` renewal had the same flaw and also accepts a trailing slash. |
+| N-2 | `ReportsService` converts `occurredAt` with `rawTimestamp()`. |
+| H-2 | New optional `TRUST_PROXY` (hop count or proxy addresses; default off). Login and password change use `req.ip`. **Still open:** counters are in memory per process. |
+| M-1 | The LISTEN client reconnects with backoff (1 s to 30 s). No health signal yet. |
+| M-2 | `GET /citizens` uses escaped `LIKE`, and `citizens_whatsapp_phone_idx` was added so every OR branch is indexed (migration 0008). Transaction search keeps `strpos`: its OR spans two tables, so the index would not help. |
+| M-3 | `transactions_submitter_idx (submitter_citizen_id, created_at)` (migration 0008). |
+| M-5 | A successful login or password change gives its attempt back; only failures use the budget. |
+| M-8 | 5xx logs include error class, SQLSTATE, method, route template and stack frames. Messages are never logged because they can hold SQL parameters. The request id is still created only on errors. |
+| L-5 | The overdue list filter and the deadline scanner use the database clock. |
+| L-7 | Array bodies, blank citizen names and list date filters return `fieldErrors`. |
+| L-8 | Audit search escapes `%`, `_` and `\`. |
+| L-12 | `isIn` has a specific Arabic message. |
+
+L-9 re-checked: `app_grants.sql` equals 0006 plus the 0007 grant, so it matches the effective state.
 
 ---
 
@@ -57,7 +80,7 @@ Apart from D-1: authorization is enforced server-side on every route, history is
 **What:** In `drizzle-orm` 0.45.4, `execute()` uses a query config whose pg type parser returns `timestamptz` unchanged as text (`node_modules/drizzle-orm/node-postgres/session.js`). The code assumes `Date`. It then inserts the value into timestamp columns, where Drizzle calls `.toISOString()` and crashes, or calls `.getTime()` / `.toISOString()` on it directly.
 **Impact:** `POST /transactions` always returns 500, so no transaction can be created. All 12 lifecycle commands, receipt reissue/revoke, communications logging, external send/return, document-request cancel, time summary/visits/assignments, the dashboard and reports also return 500.
 **Evidence:** test Run A 218/320 (all 102 failures traced to D-1); Run B with an 11-line candidate fix (`new Date(...)` per site, scratch copy only) 320/320.
-**Action:** apply the fix (owner approval pending) and keep the regression tests.
+**Status:** fixed in code 2026-12-29. All 11 sites convert through `rawTimestamp()` (`src/database/raw-timestamp.ts`); regression test `tests/unit/common/raw-timestamp.spec.ts`. The impact above describes the code before the fix. Verified the same day on a disposable PostgreSQL 18.7: `test:db` 42/42, `test:all:cov` 327/327.
 
 ## HIGH
 

@@ -4,7 +4,7 @@ import { ApiException } from '../../../src/common/errors/api-exception';
 import { databaseConflict } from '../../../src/common/errors/database-conflict';
 import { domainErrors, errorCatalog } from '../../../src/common/errors/error-catalog';
 import { HttpExceptionFilter } from '../../../src/common/errors/http-exception.filter';
-import { RequestValidationException, validationException } from '../../../src/common/errors/validation-exception';
+import { RequestValidationException, arrayValidationException, validationException } from '../../../src/common/errors/validation-exception';
 import { paginated, success } from '../../../src/common/http/api-response';
 
 describe('error catalog', () => {
@@ -56,11 +56,15 @@ describe('validationException', () => {
     expect(ex.getStatus()).toBe(422);
     expect(ex.fieldErrors).toEqual([
       { field: 'subject', message: 'هذا الحقل مطلوب.' },
-      { field: 'permissions.0.scope', message: 'قيمة الحقل غير صالحة.' }, // L-12: isIn has no specific Arabic mapping (only isEnum does)
+      { field: 'permissions.0.scope', message: 'القيمة المحددة غير مسموحة.' },
       { field: '_form', message: 'يحتوي الطلب على حقل غير مسموح.' },
       { field: '_form', message: 'يحتوي الطلب على حقل غير مسموح.' },
       { field: 'custom', message: 'قيمة الحقل غير صالحة.' },
     ]);
+  });
+  it('array bodies get the same shape (L-7)', () => {
+    expect(arrayValidationException('Validation failed (parsable array expected)').fieldErrors).toEqual([{ field: '_form', message: 'يجب إرسال قائمة صالحة.' }]);
+    expect(arrayValidationException([err('sortOrder', { isInt: 'x' })]).fieldErrors).toEqual([{ field: 'sortOrder', message: 'يجب إدخال عدد صحيح.' }]);
   });
   it('caps the list at 50 entries', () => {
     expect(validationException(Array.from({ length: 80 }, (_v, i) => err('f' + i, { isInt: 'x' }))).fieldErrors).toHaveLength(50);
@@ -72,7 +76,7 @@ describe('HttpExceptionFilter', () => {
     const adapter = { isHeadersSent: jest.fn(() => headersSent), setHeader: jest.fn(), reply: jest.fn(), end: jest.fn() };
     const filter = new HttpExceptionFilter({ httpAdapter: adapter } as never);
     const res = {};
-    const host = { switchToHttp: () => ({ getResponse: () => res }) } as unknown as ArgumentsHost;
+    const host = { switchToHttp: () => ({ getResponse: () => res, getRequest: () => ({ method: 'GET', url: '/citizens/123?search=secret', route: { path: '/citizens/:id' } }) }) } as unknown as ArgumentsHost;
     return { adapter, filter, host, res };
   };
   const body = (adapter: ReturnType<typeof setup>['adapter']) => adapter.reply.mock.calls[0][1];
@@ -96,6 +100,18 @@ describe('HttpExceptionFilter', () => {
     expect(body(a.adapter)).toMatchObject({ statusCode: 418, code: 'HTTP_ERROR' });
     const b = setup(); b.filter.catch(new HttpException('bad gateway', 502), b.host);
     expect(body(b.adapter)).toMatchObject({ statusCode: 502, code: 'INTERNAL_ERROR' });
+  });
+  it('logs type, SQLSTATE, route template and frames of a 5xx, never messages or URLs (M-8)', () => {
+    const spy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const { filter, host } = setup();
+    class QueryError extends Error {}
+    const cause = Object.assign(new Error('Key (national_id)=(01234567890) exists\n    at secret line'), { code: '23505' });
+    filter.catch(new QueryError('Failed query: insert params: 01234567890', { cause }), host);
+    const [message, stack] = spy.mock.calls[0] as [string, string];
+    expect(message).toMatch(/status 500, requestId [0-9a-f-]{36}, GET \/citizens\/:id, QueryError, cause Error 23505\)$/);
+    expect(stack).toMatch(/^\s+at /);
+    expect(message + stack).not.toMatch(/01234567890|national_id|secret/);
+    spy.mockRestore();
   });
   it('non-HTTP errors become 500 and are logged without details', () => {
     const spy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);

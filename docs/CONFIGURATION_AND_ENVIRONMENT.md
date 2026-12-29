@@ -15,6 +15,7 @@ Validated at startup by `validateEnvironment` (`src/config/env.ts`); startup fai
 | `BETTER_AUTH_SECRET` | **yes** | — | ≥ 32 chars; rejected if it contains `change me`/`change.me`/`placeholder` |
 | `BETTER_AUTH_URL` | no | `http://localhost:3000` | must be a bare origin; HTTPS in production |
 | `STAFF_ORIGINS` | yes in production | `http://localhost:5173,http://127.0.0.1:5173` | non-empty **subset of `CORS_ORIGINS`**; used for the guard's Origin check and Better Auth trusted origins |
+| `TRUST_PROXY` | behind a reverse proxy | off | hop count 1–9, or a comma list of proxy IPs/CIDRs (`loopback`, `linklocal`, `uniquelocal` allowed). `true` is rejected because clients could then forge their address. |
 
 The cookie is SameSite=Lax, so the API and the staff frontend must be **same-site** (same registrable domain) and use HTTPS in production.
 
@@ -37,7 +38,7 @@ The cookie is SameSite=Lax, so the API and the staff frontend must be **same-sit
 ## 4. Database setup procedure (from repository scripts)
 
 1. As a PostgreSQL superuser, run `src/database/sql/roles.sql` **after replacing the placeholder passwords**. It creates `masar_owner`, `masar_app`, database `masar`, the extensions and default privileges.
-2. Set `MIGRATION_DATABASE_URL` (owner) and run `npm run db:migrate`. Migrations 0000–0007 apply, including RBAC seed and runtime grants.
+2. Set `MIGRATION_DATABASE_URL` (owner) and run `npm run db:migrate`. Migrations 0000–0008 apply, including RBAC seed and runtime grants.
 3. Set `DATABASE_URL` (app role) and run `npm run auth:bootstrap-admin` with the three `MASAR_BOOTSTRAP_*` variables; then remove them.
 4. Sign in as admin and configure the three business settings (§5), the organization (directorates, departments, exactly one single-window department, heads), transaction types and users.
 
@@ -92,7 +93,7 @@ Edited through `PATCH /settings/:key` (`settings.manage` ALL). None are seeded; 
 There is **no** Dockerfile, compose file, CI workflow, Kubernetes manifest, reverse-proxy config or `engines` field in this repository. Deployment topology, Node version, TLS termination and proxy behaviour are **NOT VERIFIED**. Requirements implied by the code:
 
 - HTTPS and a same-site domain for the staff frontend and API.
-- If behind a reverse proxy: configure Express `trust proxy` (not done in code) and rate-limit at the ingress. In-memory limiters are per process.
+- If behind a reverse proxy: set `TRUST_PROXY` and rate-limit at the ingress. In-memory limiters are per process.
 - Proxy must not buffer SSE (`X-Accel-Buffering: no` is already sent) and must allow long-lived connections.
 - Request path logging must not capture legacy citizen URLs with tokens (see phase log P06).
 - Multiple instances are supported for correctness (advisory locks, LISTEN per instance) but rate limits become per instance.

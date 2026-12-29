@@ -45,7 +45,7 @@ Full inventory: [docs/BACKEND_MODULE_INVENTORY.md](docs/BACKEND_MODULE_INVENTORY
 
 ## Database essentials
 
-- 30 tables, 15 enums, migrations `drizzle/0000`–`0007` (applied with `npm run db:migrate` as `masar_owner`; the API runs as `masar_app`).
+- 30 tables, 14 enums, migrations `drizzle/0000`–`0008` (applied with `npm run db:migrate` as `masar_owner`; the API runs as `masar_app`).
 - `transactions` = current state. `transaction_events` = append-only truth. `department_visits`, `assignments`, `status_intervals` = projections written in the same transaction.
 - The DB enforces the important rules: CHECKs, partial unique indexes (one open visit/assignment/interval/external transfer, one live tracking token, one single window), EXCLUDE on intervals, guard triggers (role anchor, responsibilities, last admin, head membership), and a **deferred** `check_transaction_invariants` at COMMIT.
 - `transaction_events` and `audit_logs` reject UPDATE/DELETE/TRUNCATE. The app never hard-deletes business rows.
@@ -86,7 +86,7 @@ Required env: `DATABASE_URL`, `BETTER_AUTH_SECRET` (≥ 32 chars), and in produc
 
 - `TEST_DATABASE_ADMIN_URL` must point to a **disposable** PostgreSQL superuser. Each test file creates and drops its own `masar_test_*` database. Never point it at a real server.
 - Harness: `tests/helpers/test-app.ts` (`startApp`, `login`, `register`, `command`, `backdate`); fixtures: `tests/fixtures/seed.ts`.
-- Unit specs are `*.spec.ts`; DB-backed specs are `*.int-spec.ts`. The login limiter allows 30 logins per test file (same IP), so log each user in once.
+- Unit specs are `*.spec.ts`; DB-backed specs are `*.int-spec.ts`. The login limiter allows 30 failed logins per test file (same IP).
 - Results and coverage: [docs/BACKEND_DATABASE_QUALITY_REPORT.md](docs/BACKEND_DATABASE_QUALITY_REPORT.md), [docs/BACKEND_TEST_COVERAGE_MATRIX.md](docs/BACKEND_TEST_COVERAGE_MATRIX.md).
 
 ## Architectural constraints (do not break)
@@ -101,11 +101,12 @@ Required env: `DATABASE_URL`, `BETTER_AUTH_SECRET` (≥ 32 chars), and in produc
 
 ## Known limitations (see [docs/TECHNICAL_DEBT.md](docs/TECHNICAL_DEBT.md))
 
-- **D-1 (CRITICAL, confirmed by tests 2026-12-19):** with `drizzle-orm` 0.45.4, raw `tx.execute(sql…)` returns `timestamptz` as **strings**. Registration, all lifecycle commands, receipts, communications, external send/return, document cancel, history timings, the dashboard and reports return 500. Fix pending owner approval: wrap the 11 sites in `new Date(...)`. Never assume raw `execute()` results are `Date`.
+- **D-1 (fixed 2026-12-29, verified on PostgreSQL 18.7: 327/327):** with `drizzle-orm` 0.45.4, raw `tx.execute(sql…)` returns `timestamptz` as **strings**. Type such fields as `string` and convert with `rawTimestamp()` (`src/database/raw-timestamp.ts`). Never assume raw `execute()` results are `Date`.
 - **H-1** Document request creation/upload/review/download were removed (commit `6f4af15`); `DOCUMENTS_REVIEW` is unreachable. Owner decision pending.
-- **H-2** Rate limiters use the socket IP (no `trust proxy`) and are in-memory per process.
+- **H-2** Rate limiters are in-memory per process. Behind a proxy, `TRUST_PROXY` must be set or all clients share one address.
 - **H-3** One global advisory lock (`873202601`) serializes all writes.
-- LISTEN client doesn't reconnect; `strpos` searches can't use the trigram index; no index on `transactions.submitter_citizen_id`; no registration idempotency; 5xx logs lack details; no tests for the Nest layer.
+- Transaction search (`strpos`) is a sequential scan; no registration idempotency.
+- 5xx logs never include error messages (they can hold SQL parameters); keep it that way.
 - Phase logs (`docs/P0*_PROGRESS.md`) and `docs/contracts/README.md` are partly out of date (they mention 113 operations and upload features; the code has 102 operations, OpenAPI draft.26).
 
 ## Documentation index

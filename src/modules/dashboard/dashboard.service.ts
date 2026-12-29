@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and,asc,count,countDistinct,desc,eq,gte,lt,notInArray,or,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
+import { rawTimestamp } from '../../database/raw-timestamp.js';
 import { departmentVisits,departments,transactionTypes,transactions } from '../../database/schema/index.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
 import { transactionReadScope } from '../../common/auth/scope.js';
@@ -22,7 +23,8 @@ export class DashboardService{
   async summary(actor:StaffPrincipal,q:DashboardQueryDto){
     return this.db.db.transaction(async tx=>{
       actor=await loadTransactionActor(tx,actor);
-      const {rows:[{asOf,today}]}=await tx.execute<{asOf:Date;today:string}>(sql`select t as "asOf",(t at time zone 'Asia/Damascus')::date::text as today from (select clock_timestamp() t) snapshot_clock`);
+      const {rows:[{asOf:rawAsOf,today}]}=await tx.execute<{asOf:string;today:string}>(sql`select t as "asOf",(t at time zone 'Asia/Damascus')::date::text as today from (select clock_timestamp() t) snapshot_clock`);
+      const asOf=rawTimestamp(rawAsOf);
       const to=q.to??today;
       if(!validDate(to))throw new ApiException('REPORT_FILTER_INVALID');
       const from=q.from??shiftDate(to,-29);

@@ -50,6 +50,12 @@ describe('StaffAccessGuard', () => {
     const ok = build({ kind: 'public' }, { method: 'POST', path: '/auth/login', headers: { origin: TRUSTED } });
     await expect(ok.guard.canActivate(ok.context)).resolves.toBe(true);
   });
+  it.each(['/AUTH/login', '/Auth/Login'])('applies the Origin check to %s as well (N-1)', async (path) => {
+    const missing = build({ kind: 'public' }, { method: 'POST', path });
+    await expect(missing.guard.canActivate(missing.context)).rejects.toBeInstanceOf(ForbiddenException);
+    const foreign = build({ kind: 'public' }, { method: 'POST', path, headers: { origin: 'http://evil.test' } });
+    await expect(foreign.guard.canActivate(foreign.context)).rejects.toBeInstanceOf(ForbiddenException);
+  });
   it.each(['POST', 'PATCH', 'PUT', 'DELETE'])('rejects %s without Origin on staff routes', async (method) => {
     const { guard, context, auth } = build({ kind: 'session' }, { method });
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);

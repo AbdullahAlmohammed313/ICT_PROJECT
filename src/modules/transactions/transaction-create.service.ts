@@ -2,6 +2,7 @@ import { Injectable,NotFoundException } from '@nestjs/common';
 import { and,eq,inArray,sql } from 'drizzle-orm';
 import { randomBytes,createHash } from 'node:crypto';
 import { DatabaseService } from '../../database/database.service.js';
+import { rawTimestamp } from '../../database/raw-timestamp.js';
 import { assignments,auditLogs,citizenAccessTokens,citizens,dailyTransactionCounters,departments,departmentVisits,directorates,settings,statusIntervals,trackingCounters,transactionEvents,transactions,transactionTypes } from '../../database/schema/index.js';
 import { lockAdmin } from '../../common/auth/admin-transaction.js';
 import type { StaffPrincipal } from '../../common/auth/principal.js';
@@ -41,8 +42,8 @@ export class TransactionCreateService{
       if(typeof ttl!=='number'||!Number.isSafeInteger(ttl)||ttl<1||ttl>3650)throw new ApiException('TRACKING_POLICY_REQUIRED');
       const ownerLimit=positive('daily_limit.per_owner');
       const submitterLimit=dto.submitterCitizenId?positive('daily_limit.per_submitter'):null;
-      const time=await tx.execute<{at:Date;year:number;day:string}>(sql`select t as at, extract(year from t at time zone 'Asia/Damascus')::int as year, (t at time zone 'Asia/Damascus')::date::text as day from (select date_trunc('milliseconds',clock_timestamp()) t) c`);
-      const {at,year,day}=time.rows[0];
+      const time=await tx.execute<{at:string;year:number;day:string}>(sql`select t as at, extract(year from t at time zone 'Asia/Damascus')::int as year, (t at time zone 'Asia/Damascus')::date::text as day from (select date_trunc('milliseconds',clock_timestamp()) t) c`);
+      const {year,day}=time.rows[0],at=rawTimestamp(time.rows[0].at);
       const counters=[{citizenId:dto.citizenId,role:'OWNER' as const,limit:ownerLimit},...(dto.submitterCitizenId&&submitterLimit!==null?[{citizenId:dto.submitterCitizenId,role:'SUBMITTER' as const,limit:submitterLimit}]:[])].sort((a,b)=>(a.citizenId+a.role).localeCompare(b.citizenId+b.role));
       let exceeded=false;
       for(const c of counters){

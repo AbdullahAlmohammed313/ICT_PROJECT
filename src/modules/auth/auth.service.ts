@@ -13,6 +13,8 @@ import type { LoginDto } from './dto/login.dto.js';
 import type { ChangePasswordDto } from './dto/change-password.dto.js';
 
 const ABSOLUTE_MS = 8 * 60 * 60_000;
+// req.ip honours X-Forwarded-For only when TRUST_PROXY is configured; otherwise it is the socket address.
+const clientIp = (req: Request): string => req.ip ?? req.socket.remoteAddress ?? 'unknown';
 @Injectable()
 export class StaffAuthService {
   private readonly logger = new Logger(StaffAuthService.name);
@@ -40,7 +42,8 @@ export class StaffAuthService {
     return rows.length===1?rows[0]:null;
   }
   async login(dto: LoginDto, req: Request, res: Response) {
-    this.limiter.check(req.socket.remoteAddress ?? 'unknown',dto.username);
+    const ip=clientIp(req);
+    this.limiter.check(ip,dto.username);
     // Detect a password reset/change overlapping sign-in, including when an old credential
     // was verified before the reset but the new session was inserted after revocation.
     const before=await this.credentialSnapshot(dto.username);
@@ -69,6 +72,7 @@ export class StaffAuthService {
     }
     const [session] = await this.database.db.select({createdAt:sessions.createdAt,expiresAt:sessions.expiresAt}).from(sessions).where(eq(sessions.token,raw.token)).limit(1);
     if (!session) throw new ApiException('SESSION_EXPIRED');
+    this.limiter.succeeded(ip,dto.username);
     await this.audit('auth.sign_in',user.id);
     this.cookies(result.headers,res);
     return this.sessionView(user,session);
@@ -93,7 +97,7 @@ export class StaffAuthService {
       }
       throw error;
     }
-    if(req.method==='POST'&&req.path==='/auth/refresh'){
+    if(req.method==='POST'&&req.path.toLowerCase().replace(/\/$/,'')==='/auth/refresh'){
       // Only renew after checking the live principal, absolute expiry and expected identity.
       const renewed=await this.auth.api.getSession({headers:this.headers(req),query:{disableCookieCache:true,disableRefresh:false},returnHeaders:true});
       if(!renewed.response?.session||renewed.response.user.id!==staff.id||renewed.response.session.id!==session.id)throw new ApiException('SESSION_EXPIRED');
@@ -111,7 +115,8 @@ export class StaffAuthService {
     return {id:staff.id,name:staff.name,username:staff.username,roleName:role?.name??staff.roleCode,departmentName:department?.name??null,directorateName:directorate?.name??null};
   }
   async changePassword(staff:StaffSession,dto:ChangePasswordDto,req:Request,res:Response) {
-    this.limiter.check(req.socket.remoteAddress??'unknown',staff.username);
+    const ip=clientIp(req);
+    this.limiter.check(ip,staff.username);
     const current=await this.auth.api.getSession({headers:this.headers(req),query:{disableCookieCache:true,disableRefresh:true}});
     if(!current?.session||current.user.id!==staff.id)throw new ApiException('SESSION_EXPIRED');
     const sessionId=current.session.id;
@@ -134,6 +139,7 @@ export class StaffAuthService {
       await tx.delete(sessions).where(eq(sessions.userId,staff.id));
       await tx.insert(auditLogs).values({actorId:staff.id,action:'auth.password_changed',entityType:'user',entityId:staff.id});
     });
+    this.limiter.succeeded(ip,staff.username);
     // All sessions are already revoked. Cookie cleanup is best-effort and cannot undo a committed change.
     try {const result=await this.auth.api.signOut({headers:this.headers(req),asResponse:true});this.cookies(result.headers,res);}
     catch {this.logger.warn('Password change cookie cleanup failed');}

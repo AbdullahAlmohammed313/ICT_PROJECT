@@ -57,6 +57,8 @@ export const citizens = pgTable(
       t.fullNameNormalized.op('gin_trgm_ops'),
     ),
     index('citizens_phone_idx').on(t.phone),
+    // Every branch of the citizen search OR needs an index, or PostgreSQL scans the table.
+    index('citizens_whatsapp_phone_idx').on(t.whatsappPhone),
   ],
 );
 

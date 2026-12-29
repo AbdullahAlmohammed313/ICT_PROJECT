@@ -3,7 +3,8 @@ import 'reflect-metadata';
  * Service branches that must reject a request BEFORE any database access.
  * The database stub throws if it is touched, proving the order of checks.
  */
-import { ForbiddenException, UnprocessableEntityException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
+import { RequestValidationException } from '../../../src/common/errors/validation-exception';
 import type { Grant, StaffPrincipal } from '../../../src/common/auth/principal';
 import { ReportsService } from '../../../src/modules/reports/reports.service';
 import { SettingsService } from '../../../src/modules/settings/settings.service';
@@ -60,7 +61,7 @@ describe('TransactionReadService.list date filters', () => {
     [{ createdFrom: '2026-12-02T00:00:00Z', createdTo: '2026-12-01T00:00:00Z' }],
     [{ createdFrom: '2026-12-01T00:00:00Z', createdTo: '2026-12-01T00:00:00Z' }],
   ])('%j → 422', async (q) => {
-    await expect(svc.list(a, { page: 1, pageSize: 20, sort: '-createdAt', ...q } as never)).rejects.toBeInstanceOf(UnprocessableEntityException);
+    await expect(svc.list(a, { page: 1, pageSize: 20, sort: '-createdAt', ...q } as never)).rejects.toBeInstanceOf(RequestValidationException);
   });
 });
 
@@ -88,7 +89,7 @@ describe('citizen, audit, tracking, auth and options guards', () => {
   it('CitizensService.create requires full private access and a non-empty normalized name', async () => {
     const svc = new CitizensService(untouchable);
     await expect(svc.create(actor([ALL('citizen.manage')]), { fullName: 'x', nationalId: '1', phone: '1' })).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(svc.create(actor([ALL('citizen.manage'), ALL('citizen.view_full')]), { fullName: 'ــ', nationalId: '1', phone: '1' })).rejects.toBeInstanceOf(UnprocessableEntityException);
+    await expect(svc.create(actor([ALL('citizen.manage'), ALL('citizen.view_full')]), { fullName: 'ــ', nationalId: '1', phone: '1' })).rejects.toBeInstanceOf(RequestValidationException);
     await expect(svc.update(actor([ALL('citizen.manage')]), 'id', {})).rejects.toBeInstanceOf(ForbiddenException);
   });
   it('AuditService.list rejects an inverted window', async () => {

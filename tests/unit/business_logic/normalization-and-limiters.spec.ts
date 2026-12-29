@@ -36,13 +36,22 @@ describe('LoginLimiter (single process)', () => {
     expect(() => l.check('10.0.0.99', 'CLERK')).toThrow(HttpException);
     expect(() => l.check('10.0.0.99', 'other')).not.toThrow();
   });
-  it('allows 30 attempts per IP across usernames (all users behind one proxy share it — H-2)', () => {
+  it('allows 30 attempts per IP across usernames (needs TRUST_PROXY behind a proxy — H-2)', () => {
     const l = new LoginLimiter();
     for (let i = 0; i < 30; i++) l.check('192.168.1.1', 'user' + i);
     expect(() => l.check('192.168.1.1', 'fresh-user')).toThrow(expect.objectContaining({ status: 429 }));
     expect(() => l.check('192.168.1.2', 'fresh-user')).not.toThrow();
   });
-  it('counts successful attempts too and releases buckets after 15 minutes (M-5)', () => {
+  it('gives back successful attempts but keeps earlier failures (M-5)', () => {
+    const l = new LoginLimiter();
+    for (let i = 0; i < 50; i++) { l.check('ip', 'busy'); l.succeeded('ip', 'BUSY'); }
+    for (let i = 0; i < 9; i++) l.check('ip', 'busy'); // failures
+    l.check('ip', 'busy'); l.succeeded('ip', 'busy');
+    expect(() => l.check('ip', 'busy')).not.toThrow(); // 10th failure
+    expect(() => l.check('ip', 'busy')).toThrow(expect.objectContaining({ status: 429 }));
+    expect(() => l.succeeded('unknown-ip', 'nobody')).not.toThrow();
+  });
+  it('releases buckets after 15 minutes', () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-12-19T08:00:00Z'));
     const l = new LoginLimiter();

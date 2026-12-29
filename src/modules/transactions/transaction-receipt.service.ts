@@ -2,6 +2,7 @@ import { Injectable,NotFoundException } from '@nestjs/common';
 import { and,eq,isNull,sql } from 'drizzle-orm';
 import { randomBytes,createHash } from 'node:crypto';
 import { DatabaseService } from '../../database/database.service.js';
+import { rawTimestamp } from '../../database/raw-timestamp.js';
 import { auditLogs,citizenAccessTokens,settings,transactionEvents,transactions,users } from '../../database/schema/index.js';
 import { lockAdmin } from '../../common/auth/admin-transaction.js';
 import { transactionReadScope } from '../../common/auth/scope.js';
@@ -22,7 +23,8 @@ export class TransactionReceiptService{
       if(!t)throw new NotFoundException();
       if(new Date(input.expectedLastEventAt).getTime()!==t.lastEventAt.getTime())throw new ApiException('STALE_TRANSACTION');
       const [staff]=await tx.select({dept:users.departmentId}).from(users).where(eq(users.id,actor.id)).limit(1);
-      const {rows:[{at}]}=await tx.execute<{at:Date}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
+      const {rows:[{at:rawAt}]}=await tx.execute<{at:string}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
+      const at=rawTimestamp(rawAt);
       const existing=await tx.update(citizenAccessTokens).set({revokedAt:at,revokedBy:actor.id}).where(and(eq(citizenAccessTokens.transactionId,id),eq(citizenAccessTokens.purpose,'TRACKING'),isNull(citizenAccessTokens.revokedAt))).returning({id:citizenAccessTokens.id});
       if(!issue&&!existing.length)throw new ApiException('NO_ACTIVE_TRACKING_TOKEN');
       const common={transactionId:id,actorType:'USER' as const,actorUserId:actor.id,actorDepartmentId:staff.dept,occurredAt:at};

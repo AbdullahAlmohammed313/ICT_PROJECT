@@ -15,7 +15,8 @@ export class StaffAccessGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<StaffRequest>();
     const res = context.switchToHttp().getResponse<Response>();
     // All unsafe staff routes (including login/logout) must carry an explicitly trusted browser Origin.
-    const staffRoute = policy.kind !== 'public' || req.path.startsWith('/auth/');
+    // Express matches routes case-insensitively, so the prefix check must too.
+    const staffRoute = policy.kind !== 'public' || req.path.toLowerCase().startsWith('/auth/');
     const trusted = this.config.getOrThrow<string>('STAFF_ORIGINS').split(',');
     if (staffRoute && req.headers.origin && !trusted.includes(req.headers.origin)) throw new ForbiddenException();
     if (staffRoute && !['GET','HEAD','OPTIONS'].includes(req.method) && !req.headers.origin) throw new ForbiddenException();

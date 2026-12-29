@@ -1,5 +1,6 @@
 /** Direct tests of shared services/helpers against the real database (no HTTP). */
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { Client } from 'pg';
 import { DatabaseService } from '../../../src/database/database.service';
 import { PrincipalService } from '../../../src/modules/auth/principal.service';
 import { loadTransactionActor } from '../../../src/modules/transactions/transaction-actor';
@@ -101,6 +102,38 @@ describe('DatabaseService and runtime privileges', () => {
     expect(got).toEqual(['abc']);
   });
 
+  it('reports a dropped LISTEN connection once, but not a deliberate release (M-1)', async () => {
+    const lost = jest.fn();
+    const release = await database.listenStaffUpdates(() => undefined, lost);
+    const admin = new Client({ connectionString: ctx.adminUrl }); // masar_app cannot see other sessions
+    await admin.connect();
+    try {
+      const killed = await admin.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname=current_database() and query='LISTEN masar_staff_updates'`);
+      expect(killed.rowCount).toBe(2); // the app's own listener and this one
+      await new Promise((r) => setTimeout(r, 300));
+      expect(lost).toHaveBeenCalledTimes(1);
+      await new Promise((r) => setTimeout(r, 1500));
+      const back = await admin.query(`select 1 from pg_stat_activity where datname=current_database() and query='LISTEN masar_staff_updates'`);
+      expect(back.rowCount).toBe(1); // NotificationStreamService reconnected by itself
+    } finally { release(); await admin.end(); }
+    const quiet = jest.fn();
+    (await database.listenStaffUpdates(() => undefined, quiet))();
+    await new Promise((r) => setTimeout(r, 200));
+    expect(quiet).not.toHaveBeenCalled();
+  });
+
+  it('citizen search and the submitter daily count can use their indexes (M-2, M-3)', async () => {
+    const plan = async (sql: string) => {
+      const c = await ctx.db.owner.connect();
+      try { await c.query('BEGIN'); await c.query('SET LOCAL enable_seqscan=off'); return JSON.stringify((await c.query('EXPLAIN (FORMAT JSON) ' + sql)).rows); }
+      finally { await c.query('ROLLBACK'); c.release(); }
+    };
+    const search = await plan(`select 1 from citizens where full_name_normalized like '%احمد%' or national_id='01234567890' or phone='0933000000' or whatsapp_phone='0933000000'`);
+    for (const index of ['citizens_full_name_trgm_idx', 'citizens_whatsapp_phone_idx']) expect(search).toContain(index);
+    expect(search).not.toContain('Seq Scan');
+    expect(await plan(`select count(*) from transactions where submitter_citizen_id='${ctx.seed.citizen.owner}' and created_at>=now()-interval '1 day'`)).toContain('transactions_submitter_idx');
+  });
+
   it('the runtime role cannot rewrite history or delete business rows', async () => {
     const asApp = (sql: string) => q(ctx.db.app, sql).then(() => 'ok', (e: Error) => e.message);
     expect(await asApp(`delete from transaction_events`)).toMatch(/permission denied|append-only/);
@@ -110,8 +143,8 @@ describe('DatabaseService and runtime privileges', () => {
     expect(await asApp(`alter table transactions disable trigger all`)).toMatch(/must be owner/);
   });
 
-  it('all 8 migrations are recorded and the 30 tables exist', async () => {
-    expect(await q(ctx.db.owner, `select count(*)::int n from drizzle.__drizzle_migrations`)).toEqual([{ n: 8 }]);
+  it('all 9 migrations are recorded and the 30 tables exist', async () => {
+    expect(await q(ctx.db.owner, `select count(*)::int n from drizzle.__drizzle_migrations`)).toEqual([{ n: 9 }]);
     expect(await q(ctx.db.owner, `select count(*)::int n from information_schema.tables where table_schema='public'`)).toEqual([{ n: 30 }]);
   });
 });

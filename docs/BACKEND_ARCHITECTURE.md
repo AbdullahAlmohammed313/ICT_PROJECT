@@ -22,7 +22,7 @@ Conventions that hold everywhere:
 4. `listen(PORT)`.
 5. On a startup failure it logs a fixed message only (no exception details) and sets `process.exitCode = 1`.
 
-Not configured: global prefix, API versioning, Helmet/security headers, `trust proxy`, body size limits (Express defaults), Swagger UI, request logging.
+Not configured: global prefix, API versioning, Helmet/security headers, body size limits (Express defaults), Swagger UI, request logging.
 
 `src/app.module.ts`
 
@@ -202,7 +202,7 @@ sequenceDiagram
   - `ApiException` → domain `code` and Arabic message from `domainErrors` (`error-catalog.ts`, 46 codes).
   - Other HTTP errors → generic code from `errorCatalog` by status (400 `BAD_REQUEST`, 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 404 `NOT_FOUND`, 409 `CONFLICT`, 413, 415, 422 `VALIDATION_ERROR`, 429 `TOO_MANY_REQUESTS`, 500 `INTERNAL_ERROR`, 503 `UNAVAILABLE`).
   - Validation → 422 with `fieldErrors: [{ field, message }]` (max 50; unknown property names are reported as `_form`, never echoed).
-- 5xx: logs only `HTTP request failed (status, requestId)`. The exception and stack are **not logged**.
+- 5xx: logs status, requestId, method, route template, error class, SQLSTATE and stack frames. Error **messages are not logged** (they can hold SQL parameters).
 - `databaseConflict()` maps Postgres codes: `23505` → `DUPLICATE_RECORD` 409; `23503`/`23001`/`23514` → `RELATED_RECORD_CONFLICT` 409; anything else is re-thrown (500). Trigger exceptions raised with `check_violation`/`restrict_violation` therefore become 409.
 
 ## 9. Background processing
@@ -210,7 +210,7 @@ sequenceDiagram
 | Component | File | Behaviour |
 |---|---|---|
 | Deadline scanner | `src/modules/notifications/deadline-notifications.service.ts` | `setInterval(60 s)`, started on module init. Takes try-lock `873202602`; one SQL statement inserts `transaction.deadline_warning` (≥ 80 % of target administrative time), `transaction.overdue` (> 100 %, also to the head) and `transaction.receipt_delayed` (TRANSFERRED > 24 h since last routing event). Dedupe by `dedupe_key`, then `pg_notify` per recipient. Errors are swallowed with a warning. |
-| Notification listener | `notification-stream.service.ts` + `DatabaseService.listenStaffUpdates` | One dedicated pg client runs `LISTEN masar_staff_updates`; payload = recipient user id → RxJS `Subject`. **Does not reconnect** if the client errors. |
+| Notification listener | `notification-stream.service.ts` + `DatabaseService.listenStaffUpdates` | One dedicated pg client runs `LISTEN masar_staff_updates`; payload = recipient user id → RxJS `Subject`. Reconnects with backoff (1 s to 30 s) if the client drops. |
 | SSE endpoint | `NotificationsController.streamUpdates` | `GET /notifications/stream`: sends `event: ready`, then `event: update` (empty data) for the current user; closes after 20 s (the client reconnects). |
 
 There is no queue, cron library, or outbox. The in-process timer runs on every instance; the advisory try-lock stops duplicate scans.

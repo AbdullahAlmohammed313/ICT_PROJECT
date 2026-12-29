@@ -1,3 +1,22 @@
+import { isIP } from 'node:net';
+
+/** Express `trust proxy` value: false (default), a hop count, or a comma list of proxy addresses. */
+function trustProxy(value: string): false | number | string {
+  const text = value.trim();
+  if (!text || text === 'false' || text === '0') return false;
+  if (/^[1-9]$/.test(text)) return Number(text);
+  // A blanket `true` would let any client forge its address, so it is rejected.
+  const entries = text.split(',').map((entry) => entry.trim());
+  const valid = entries.every((entry) => {
+    if (['loopback', 'linklocal', 'uniquelocal'].includes(entry)) return true;
+    const [address, prefix, ...rest] = entry.split('/');
+    const family = isIP(address);
+    return family !== 0 && !rest.length && (prefix === undefined || (/^[0-9]{1,3}$/.test(prefix) && Number(prefix) >= 1 && Number(prefix) <= (family === 4 ? 32 : 128)));
+  });
+  if (!valid) throw new Error('TRUST_PROXY must be a hop count (1-9) or a list of proxy IP addresses / CIDR ranges');
+  return entries.join(',');
+}
+
 export function validateEnvironment(raw: Record<string, unknown>) {
   const stringValue=(key:string,fallback:string)=>{
     const value=raw[key]??fallback;
@@ -29,5 +48,5 @@ export function validateEnvironment(raw: Record<string, unknown>) {
   if (authOrigin.origin !== authUrl || !['http:','https:'].includes(authOrigin.protocol) || (mode==='production' && authOrigin.protocol!=='https:')) throw new Error('Invalid BETTER_AUTH_URL');
   const staffOrigins = stringValue('STAFF_ORIGINS',mode==='production' ? '' : 'http://localhost:5173,http://127.0.0.1:5173').split(',').map(s=>s.trim()).filter(Boolean);
   if (!staffOrigins.length || staffOrigins.some(origin=>!origins.includes(origin))) throw new Error('STAFF_ORIGINS must be an explicit subset of CORS_ORIGINS');
-  return { ...raw, BETTER_AUTH_SECRET:secret, BETTER_AUTH_URL:authUrl, STAFF_ORIGINS:staffOrigins.join(','), NODE_ENV: mode, PORT: port, DATABASE_URL: databaseUrl, CORS_ORIGINS: [...new Set(origins)].join(',') };
+  return { ...raw, TRUST_PROXY: trustProxy(stringValue('TRUST_PROXY','')), BETTER_AUTH_SECRET:secret, BETTER_AUTH_URL:authUrl, STAFF_ORIGINS:staffOrigins.join(','), NODE_ENV: mode, PORT: port, DATABASE_URL: databaseUrl, CORS_ORIGINS: [...new Set(origins)].join(',') };
 }

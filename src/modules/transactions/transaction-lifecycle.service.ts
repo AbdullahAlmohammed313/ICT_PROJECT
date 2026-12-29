@@ -1,6 +1,7 @@
 import { ForbiddenException,Injectable,NotFoundException } from '@nestjs/common';
 import { and,asc,eq,isNull,sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
+import { rawTimestamp } from '../../database/raw-timestamp.js';
 import { assignments,auditLogs,departments,departmentVisits,directorates,documentRequests,roles,statusIntervals,transactionEvents,transactions,users } from '../../database/schema/index.js';
 import type { TransactionStatus,TransactionEventType } from '../../database/schema/enums.js';
 import type { AdminTx } from '../../common/auth/admin-transaction.js';
@@ -84,8 +85,8 @@ export class TransactionLifecycleService{
       await this.authorize(tx,a,t,action);
       if(new Date(input.expectedLastEventAt).getTime()!==t.lastEventAt.getTime())throw new ApiException('STALE_TRANSACTION');
       // Strictly monotonic millisecond version, including commands in the same clock tick.
-      const result=await tx.execute<{at:Date}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
-      const at=result.rows[0].at;
+      const result=await tx.execute<{at:string}>(sql`select greatest(date_trunc('milliseconds',clock_timestamp()),date_trunc('milliseconds',(select last_event_at from transactions where id=${id}))+interval '1 millisecond') as at`);
+      const at=rawTimestamp(result.rows[0].at);
       const event=async(type:TransactionEventType,toStatus:TransactionStatus|null,note:string|null=null,toDept:string|null=null,toUser:string|null=null)=>{
         const [e]=await tx.insert(transactionEvents).values({transactionId:id,type,actorType:'USER',actorUserId:a.id,actorDepartmentId:a.departmentId,occurredAt:at,fromStatus:toStatus?t.status:null,toStatus,fromDepartmentId:t.currentDepartmentId,fromUserId:t.currentUserId,toDepartmentId:toDept,toUserId:toUser,note}).returning({id:transactionEvents.id});return e.id;
       };
